@@ -347,19 +347,19 @@
         <li class="nav-item dropdown has-arrow main-drop profile-nav">
           <a href="javascript:void(0);" class="nav-link userset" data-bs-toggle="dropdown">
             <span class="user-info p-0">
-              <span class="user-letter">
-                <img [src]="auth.currentUser()?.avatar || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Img" class="img-fluid rounded-circle" style="width: 38px; height: 38px; object-fit: cover;">
+              <span class="user-letter header-avatar-wrap">
+                <img [src]="auth.currentUser()?.avatar || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Img" class="header-avatar-img">
               </span>
             </span>
           </a>
           <div class="dropdown-menu menu-drop-user">
-            <div class="profileset d-flex align-items-center">
-              <span class="user-img me-2">
-                <img [src]="auth.currentUser()?.avatar || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Img" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+            <div class="profileset d-flex align-items-center gap-2">
+              <span class="user-img profile-drop-avatar-wrap">
+                <img [src]="auth.currentUser()?.avatar || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Img" class="profile-drop-avatar-img">
               </span>
-              <div>
-                <h6 class="fw-medium mb-0">{{ auth.currentUser()?.name || 'Administrator' }}</h6>
-                <p class="fs-12 text-muted mb-0" *ngIf="auth.currentUser()?.email">{{ auth.currentUser()?.email }}</p>
+              <div class="profile-drop-meta">
+                <h6 class="fw-medium mb-0 text-truncate">{{ auth.currentUser()?.name || 'Administrator' }}</h6>
+                <p class="fs-12 text-muted mb-0 text-truncate" *ngIf="auth.currentUser()?.email">{{ auth.currentUser()?.email }}</p>
               </div>
             </div>
             <a class="dropdown-item" href="javascript:void(0);" (click)="navigateToRoute('/dashboard/profile')"><i class="ti ti-user-circle me-2"></i>My Profile &amp; Account</a>
@@ -657,7 +657,7 @@
               <i class="ti ti-database-cog fs-16"></i>
             </span>
             <div>
-              <h5 class="modal-title mb-0">Database Migrations</h5>
+              <h5 class="modal-title mb-0">Database Tools</h5>
               <small class="text-muted" *ngIf="migrationStatus() as st">
                 DB: <strong>{{ st.database_name }}</strong> ({{ st.database_connection }})
               </small>
@@ -667,6 +667,24 @@
         </div>
 
         <div class="modal-body">
+          <!-- Mode Switcher: Migrations vs Truncate Tables -->
+          <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <button type="button"
+                    class="btn btn-sm"
+                    [class.btn-dark]="dbModalTab() === 'migrations'"
+                    [class.btn-light]="dbModalTab() !== 'migrations'"
+                    (click)="switchDbModalTab('migrations')">
+              <i class="ti ti-database-cog me-1"></i>Migrations
+            </button>
+            <button type="button"
+                    class="btn btn-sm"
+                    [class.btn-danger]="dbModalTab() === 'truncate'"
+                    [class.btn-light]="dbModalTab() !== 'truncate'"
+                    (click)="switchDbModalTab('truncate')">
+              <i class="ti ti-trash-x me-1"></i>Truncate Tables
+            </button>
+          </div>
+
           <div *ngIf="migrationAlert()"
                class="alert py-2 px-3 mb-3"
                [ngClass]="{
@@ -677,6 +695,8 @@
             {{ migrationAlert() }}
           </div>
 
+          <!-- TAB 1: MIGRATIONS -->
+          <ng-container *ngIf="dbModalTab() === 'migrations'">
           <!-- Summary Pills -->
           <div class="row g-3 mb-3" *ngIf="migrationStatus() as st">
             <div class="col-4">
@@ -735,11 +755,73 @@
               </tbody>
             </table>
           </div>
+          </ng-container>
+
+          <!-- TAB 2: TRUNCATE TABLES (Whitelisted Operational Tables Only) -->
+          <ng-container *ngIf="dbModalTab() === 'truncate'">
+            <div class="alert alert-warning py-2 px-3 fs-12 mb-3 d-flex align-items-center gap-2">
+              <i class="ti ti-shield-exclamation fs-18 flex-shrink-0"></i>
+              <div>
+                <strong>Safe Truncate:</strong> Critical tables (<code>users</code>, <code>agencies</code>, <code>migrations</code>, <code>platform_settings</code>) are locked and cannot be truncated.
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="fs-12 text-muted fw-semibold">{{ selectedTables().length }} table(s) selected</span>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fs-12" (click)="selectAllTables()">Select All</button>
+                <span class="text-muted">&bull;</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fs-12 text-secondary" (click)="clearSelectedTables()">Clear</button>
+              </div>
+            </div>
+
+            <div class="table-responsive border rounded" style="max-height: 310px; overflow-y: auto;">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    <th style="width: 38px;"></th>
+                    <th>Table / Module</th>
+                    <th>Related Child Tables</th>
+                    <th class="text-end" style="width: 90px;">Rows</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngIf="tablesLoading()">
+                    <td colspan="4" class="text-center py-4 text-muted">Loading table row counts...</td>
+                  </tr>
+                  <tr *ngFor="let t of truncatableTables()"
+                      style="cursor: pointer;"
+                      (click)="toggleTableSelection(t.table)">
+                    <td class="ps-3" (click)="$event.stopPropagation()">
+                      <input type="checkbox"
+                             class="form-check-input"
+                             [checked]="isTableSelected(t.table)"
+                             (change)="toggleTableSelection(t.table)">
+                    </td>
+                    <td>
+                      <div class="fw-semibold fs-13 text-dark">{{ t.label }} <code class="fs-11 ms-1">{{ t.table }}</code></div>
+                      <div class="fs-11 text-muted">{{ t.description }}</div>
+                    </td>
+                    <td>
+                      <span *ngIf="!t.related?.length" class="fs-11 text-muted">—</span>
+                      <span *ngFor="let r of t.related" class="badge bg-light text-muted border me-1 fs-10">{{ r }}</span>
+                    </td>
+                    <td class="text-end pe-3">
+                      <span class="badge" [ngClass]="t.rows > 0 ? 'bg-primary' : 'bg-light text-muted border'">{{ t.rows }}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </ng-container>
         </div>
 
         <div class="modal-footer justify-content-between flex-wrap gap-2">
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="migrationsLoading()" (click)="loadMigrationStatus()">
+            <button type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    [disabled]="migrationsLoading() || tablesLoading()"
+                    (click)="dbModalTab() === 'migrations' ? loadMigrationStatus() : loadTruncatableTables()">
               <i class="ti ti-refresh me-1"></i>Refresh
             </button>
             <button type="button" class="btn btn-outline-warning btn-sm" [disabled]="cacheClearing()" (click)="executeClearCache()">
@@ -748,12 +830,21 @@
           </div>
           <div class="d-flex gap-2">
             <button type="button" class="btn btn-secondary" (click)="closeMigrationsModal()">Close</button>
-            <button type="button"
+            <button *ngIf="dbModalTab() === 'migrations'"
+                    type="button"
                     class="btn btn-primary"
                     [disabled]="migrationsRunning() || migrationsLoading()"
                     (click)="executeMigrations()">
               <i class="ti ti-player-play me-1"></i>
               {{ migrationsRunning() ? 'Running Migrations...' : 'Run Pending Migrations' }}
+            </button>
+            <button *ngIf="dbModalTab() === 'truncate'"
+                    type="button"
+                    class="btn btn-danger"
+                    [disabled]="tablesTruncating() || selectedTables().length === 0"
+                    (click)="executeTruncateSelected()">
+              <i class="ti ti-trash-x me-1"></i>
+              {{ tablesTruncating() ? 'Truncating...' : ('Truncate Selected (' + selectedTables().length + ')') }}
             </button>
           </div>
         </div>

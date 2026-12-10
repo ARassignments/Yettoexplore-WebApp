@@ -136,10 +136,12 @@ Route::middleware('throttle:api')->prefix('v1')->group(function () {
             Route::get('/users', [AdminDashboardController::class, 'users']);
             Route::post('/users/{id}/update', [AdminDashboardController::class, 'updateUser']);
 
-            // Database Migrations & Cache Maintenance (cPanel Deployment Helper — Super Admin ONLY)
+            // Database Migrations, Truncate & Cache Maintenance (cPanel Deployment Helper — Super Admin ONLY)
             Route::get('/migrations/status', [SystemMaintenanceController::class, 'migrationStatus']);
             Route::post('/migrations/run', [SystemMaintenanceController::class, 'runMigrations']);
             Route::post('/cache/clear', [SystemMaintenanceController::class, 'clearCache']);
+            Route::get('/tables', [SystemMaintenanceController::class, 'truncatableTables']);
+            Route::post('/tables/truncate', [SystemMaintenanceController::class, 'truncateTables']);
 
             // System Maintenance Mode & Scheduled Downtime (DogarX Pattern)
             Route::get('/maintenance', [PlatformSettingController::class, 'getMaintenance']);

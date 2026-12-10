@@ -1,114 +1,144 @@
+<!-- ── DreamsPOS Page Header ── -->
 <div class="page-header">
   <div class="add-item d-flex">
     <div class="page-title">
-      <h4>Support Tickets &amp; Help Desk</h4>
-      <h6>Manage traveler and agency support requests, priorities, and conversation threads</h6>
+      <h4 class="fw-bold">Support Tickets</h4>
+      <h6>Manage traveler and agency support requests, priorities &amp; replies</h6>
     </div>
   </div>
-  <div class="page-btn d-flex gap-2">
-    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadTickets()" [disabled]="loading()">
-      <i class="ti ti-refresh me-1"></i>Refresh
-    </button>
-    <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">
-      <i class="ti ti-plus me-1"></i>New Ticket
-    </button>
+  <ul class="table-top-head">
+    <li>
+      <a href="javascript:void(0);" (click)="loadTickets()" title="Refresh">
+        <i class="ti ti-refresh"></i>
+      </a>
+    </li>
+  </ul>
+  <div class="page-btn">
+    <a href="javascript:void(0);" class="btn btn-primary" (click)="openCreateModal()">
+      <i class="ti ti-circle-plus me-1"></i>New Ticket
+    </a>
   </div>
 </div>
 
-<!-- KPI Summary Cards -->
+<!-- ── KPI Summary Row ── -->
 <div class="row g-3 mb-4">
   <div class="col-md-3 col-6">
     <div class="tkt-kpi-card">
-      <span class="tkt-kpi-label">Total Tickets</span>
+      <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="tkt-kpi-label">Total Tickets</span>
+        <span class="tkt-kpi-icon is-blue"><i class="ti ti-lifebuoy"></i></span>
+      </div>
       <div class="tkt-kpi-val">{{ stats().total }}</div>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="tkt-kpi-card is-warn">
-      <span class="tkt-kpi-label">Open</span>
+    <div class="tkt-kpi-card">
+      <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="tkt-kpi-label">Open</span>
+        <span class="tkt-kpi-icon is-orange"><i class="ti ti-alert-circle"></i></span>
+      </div>
       <div class="tkt-kpi-val text-warning">{{ stats().open }}</div>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="tkt-kpi-card is-info">
-      <span class="tkt-kpi-label">In Progress</span>
+    <div class="tkt-kpi-card">
+      <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="tkt-kpi-label">In Progress</span>
+        <span class="tkt-kpi-icon is-teal"><i class="ti ti-progress"></i></span>
+      </div>
       <div class="tkt-kpi-val text-info">{{ stats().in_progress }}</div>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="tkt-kpi-card is-success">
-      <span class="tkt-kpi-label">Resolved</span>
+    <div class="tkt-kpi-card">
+      <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="tkt-kpi-label">Resolved</span>
+        <span class="tkt-kpi-icon is-green"><i class="ti ti-circle-check"></i></span>
+      </div>
       <div class="tkt-kpi-val text-success">{{ stats().resolved }}</div>
     </div>
   </div>
 </div>
 
-<!-- Filters & Table -->
-<div class="card border-0 shadow-sm rounded-3">
-  <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <input type="text"
-             class="form-control form-control-sm"
-             style="min-width: 220px;"
-             [(ngModel)]="searchQuery"
-             (keydown.enter)="loadTickets()"
-             placeholder="Search ticket # or subject...">
-      <select class="form-select form-select-sm" style="width: 145px;" [(ngModel)]="statusFilter" (change)="loadTickets()">
-        <option value="all">All Statuses</option>
-        <option value="open">Open</option>
-        <option value="in_progress">In Progress</option>
-        <option value="resolved">Resolved</option>
-        <option value="closed">Closed</option>
-      </select>
-      <select class="form-select form-select-sm" style="width: 140px;" [(ngModel)]="priorityFilter" (change)="loadTickets()">
-        <option value="all">All Priorities</option>
-        <option value="urgent">Urgent</option>
-        <option value="high">High</option>
-        <option value="medium">Medium</option>
-        <option value="low">Low</option>
-      </select>
-      <button type="button" class="btn btn-sm btn-outline-primary" (click)="loadTickets()">Filter</button>
+<!-- ── Standard DreamsPOS Tickets DataTable Card ── -->
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+    <div class="search-set">
+      <div class="search-input">
+        <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+        <input type="search"
+               class="form-control form-control-sm"
+               placeholder="Search ticket # or subject..."
+               [ngModel]="searchQuery()"
+               (ngModelChange)="searchQuery.set($event)"
+               (keydown.enter)="loadTickets()">
+      </div>
     </div>
-    <span class="fs-12 text-muted">{{ tickets().length }} ticket(s)</span>
+    <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap gap-2 row-gap-3">
+      <div class="dropdown">
+        <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+          {{ statusFilter() === 'all' ? 'Status' : (statusFilter().replace('_', ' ') | titlecase) }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end p-2">
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setStatusFilter('all')">All Status</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setStatusFilter('open')">Open</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setStatusFilter('in_progress')">In Progress</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setStatusFilter('resolved')">Resolved</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setStatusFilter('closed')">Closed</a></li>
+        </ul>
+      </div>
+      <div class="dropdown">
+        <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+          {{ priorityFilter() === 'all' ? 'Priority' : (priorityFilter() | titlecase) }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end p-2">
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setPriorityFilter('all')">All Priorities</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setPriorityFilter('urgent')">Urgent</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setPriorityFilter('high')">High</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setPriorityFilter('medium')">Medium</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="setPriorityFilter('low')">Low</a></li>
+        </ul>
+      </div>
+    </div>
   </div>
 
   <div class="card-body p-0">
-    <div *ngIf="loading()" class="text-center py-5 text-muted">
-      <span class="spinner-border spinner-border-sm me-2"></span>Loading tickets...
-    </div>
-
-    <div *ngIf="!loading() && tickets().length === 0" class="text-center py-5 px-3">
-      <div class="fs-28 text-muted mb-2"><i class="ti ti-lifebuoy"></i></div>
-      <div class="fw-semibold text-dark mb-1">No support tickets found</div>
-      <p class="text-muted fs-13 mb-3">Tickets created by travelers, agencies, or admins will appear here.</p>
-      <button type="button" class="btn btn-outline-primary btn-sm" (click)="openCreateModal()">
-        <i class="ti ti-plus me-1"></i>Create Test Ticket
-      </button>
-    </div>
-
-    <div class="table-responsive" *ngIf="!loading() && tickets().length > 0">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead class="thead-light">
           <tr>
-            <th class="ps-4">Ticket</th>
+            <th style="width: 52px;">#</th>
+            <th>Ticket</th>
             <th>Requester</th>
             <th>Priority</th>
             <th>Status</th>
             <th>Replies</th>
             <th>Created</th>
-            <th class="text-end pe-4">Actions</th>
+            <th class="no-sort text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let t of tickets()" class="tkt-row" (click)="openTicket(t)">
-            <td class="ps-4">
-              <div class="fw-bold text-primary fs-12">{{ t.ticket_number }}</div>
-              <div class="fw-semibold text-dark fs-13">{{ t.subject }}</div>
-              <span class="badge bg-light text-muted border fs-10">{{ t.category }}</span>
+          <tr *ngIf="loading()">
+            <td colspan="8" class="text-center py-4 text-muted">Loading support tickets...</td>
+          </tr>
+
+          <tr *ngIf="!loading() && tickets().length === 0">
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="ti ti-lifebuoy fs-32 d-block mb-2"></i>
+              No support tickets found. Click <strong>New Ticket</strong> to create one.
+            </td>
+          </tr>
+
+          <tr *ngFor="let t of paginatedTickets; let i = index" class="tkt-row" (click)="openTicket(t)">
+            <td class="text-muted fw-medium">{{ (currentPage() - 1) * pageSize() + i + 1 }}</td>
+            <td>
+              <a href="javascript:void(0);" class="fw-bold text-primary fs-12 d-block">{{ t.ticket_number }}</a>
+              <span class="fw-semibold text-gray-9 fs-13 d-block">{{ t.subject }}</span>
+              <span class="badge bg-light text-muted border fs-10">{{ t.category | titlecase }}</span>
             </td>
             <td>
-              <div class="fw-medium fs-13 text-dark">{{ t.user?.name || 'Guest' }}</div>
-              <div class="fs-11 text-muted">{{ t.agency?.name || t.user?.email || '—' }}</div>
+              <span class="fw-medium fs-13 text-dark d-block">{{ t.user?.name || 'Guest' }}</span>
+              <span class="fs-11 text-muted">{{ t.agency?.name || t.user?.email || '—' }}</span>
             </td>
             <td (click)="$event.stopPropagation()">
               <select class="form-select form-select-sm tkt-inline-select"
@@ -133,121 +163,189 @@
             <td>
               <span class="badge bg-light text-dark border">{{ t.replies_count || 0 }}</span>
             </td>
-            <td class="fs-12 text-muted">{{ t.created_at | date:'mediumDate' }}</td>
-            <td class="text-end pe-4" (click)="$event.stopPropagation()">
-              <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="openTicket(t)" title="View & Reply">
-                <i class="ti ti-message-circle"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteTicket(t)" title="Delete">
-                <i class="ti ti-trash"></i>
-              </button>
+            <td class="fs-12 text-muted">{{ t.created_at | date:'dd MMM yyyy' }}</td>
+            <td class="action-table-data" (click)="$event.stopPropagation()">
+              <div class="edit-delete-action justify-content-end">
+                <a class="me-2 p-2" href="javascript:void(0);" (click)="openTicket(t)" title="View &amp; Reply">
+                  <i class="ti ti-message-circle fs-16"></i>
+                </a>
+                <a class="p-2 text-danger" href="javascript:void(0);" (click)="deleteTicket(t)" title="Delete Ticket">
+                  <i class="ti ti-trash fs-16"></i>
+                </a>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <app-table-pagination
+      [totalItems]="tickets().length"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      (pageChange)="currentPage.set($event)"
+      (pageSizeChange)="pageSize.set($event); currentPage.set(1)">
+    </app-table-pagination>
   </div>
 </div>
 
-<!-- Ticket Conversation Modal -->
-<div class="tkt-backdrop" *ngIf="selectedTicket()" (click)="closeTicketDetail()">
+<!-- ── FULLSCREEN MODAL (Tour-Builder Style): TICKET CONVERSATION ── -->
+<div class="tkt-fs-backdrop" *ngIf="selectedTicket()">
+  <div class="tkt-fs-modal">
+    <div class="tkt-fs-head">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <span class="tkt-modal-icon"><i class="ti ti-message-circle fs-20"></i></span>
+        <div class="min-w-0">
+          <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+            <span class="badge bg-primary">{{ selectedTicket().ticket_number }}</span>
+            <span class="badge" [ngClass]="priorityBadgeClass(selectedTicket().priority)">{{ selectedTicket().priority | uppercase }}</span>
+            <span class="badge" [ngClass]="statusBadgeClass(selectedTicket().status)">{{ selectedTicket().status.replace('_', ' ') | titlecase }}</span>
+            <span class="badge bg-light text-muted border">{{ selectedTicket().category | titlecase }}</span>
+          </div>
+          <h5 class="fw-bold mb-0 text-dark text-truncate">{{ selectedTicket().subject }}</h5>
+        </div>
+      </div>
+      <button type="button" class="tkt-close-btn" (click)="closeTicketDetail()" title="Close">
+        <i class="ti ti-x fs-18"></i>
+      </button>
+    </div>
+
+    <div class="tkt-fs-body">
+      <div class="tkt-fs-container">
+        <!-- Ticket Meta Summary -->
+        <div class="tkt-sub-panel mb-3">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-3 col-6">
+              <div class="fs-11 text-muted text-uppercase fw-semibold">Requester</div>
+              <div class="fs-13 fw-semibold text-dark">{{ selectedTicket().user?.name || 'Guest' }}</div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="fs-11 text-muted text-uppercase fw-semibold">Agency / Email</div>
+              <div class="fs-13 text-dark text-truncate">{{ selectedTicket().agency?.name || selectedTicket().user?.email || '—' }}</div>
+            </div>
+            <div class="col-md-3 col-6">
+              <div class="fs-11 text-muted text-uppercase fw-semibold">Created</div>
+              <div class="fs-13 text-dark">{{ selectedTicket().created_at | date:'medium' }}</div>
+            </div>
+            <div class="col-md-2 col-6">
+              <div class="fs-11 text-muted text-uppercase fw-semibold">Replies</div>
+              <div class="fs-13 fw-semibold text-dark">{{ (selectedTicket().replies || []).length }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conversation Thread -->
+        <div class="tkt-sub-panel">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+            <span class="fs-13 fw-bold text-dark"><i class="ti ti-messages me-1 text-primary"></i>Conversation Thread</span>
+            <span class="fs-11 text-muted">Latest updates appear at the bottom</span>
+          </div>
+
+          <div class="tkt-bubble is-user mb-3">
+            <div class="d-flex justify-content-between fs-11 text-muted mb-1">
+              <strong><i class="ti ti-user me-1"></i>{{ selectedTicket().user?.name || 'Requester' }}</strong>
+              <span>{{ selectedTicket().created_at | date:'medium' }}</span>
+            </div>
+            <div class="fs-13 text-dark" style="white-space: pre-wrap;">{{ selectedTicket().message }}</div>
+          </div>
+
+          <div *ngFor="let r of selectedTicket().replies || []"
+               class="tkt-bubble mb-3"
+               [class.is-admin]="r.is_admin_reply"
+               [class.is-user]="!r.is_admin_reply">
+            <div class="d-flex justify-content-between fs-11 text-muted mb-1">
+              <strong>
+                <i class="ti me-1" [class.ti-shield-check]="r.is_admin_reply" [class.ti-user]="!r.is_admin_reply"></i>
+                {{ r.user?.name || (r.is_admin_reply ? 'Super Admin' : 'User') }}
+              </strong>
+              <span>{{ r.created_at | date:'medium' }}</span>
+            </div>
+            <div class="fs-13 text-dark" style="white-space: pre-wrap;">{{ r.message }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tkt-fs-foot">
+      <div class="tkt-fs-container">
+        <label class="tkt-label">Write Reply</label>
+        <textarea rows="3" class="form-control tkt-input mb-3" [(ngModel)]="replyMessage" placeholder="Type your response to the requester..."></textarea>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <label class="fs-12 fw-semibold text-muted mb-0">Update Status:</label>
+            <select class="form-select form-select-sm tkt-input" style="width: 155px;" [(ngModel)]="replyStatus">
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm px-3" (click)="closeTicketDetail()">Close</button>
+            <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" (click)="sendReply()" [disabled]="sendingReply() || !replyMessage.trim()">
+              <span *ngIf="sendingReply()" class="spinner-border spinner-border-sm me-1"></span>
+              <i *ngIf="!sendingReply()" class="ti ti-send me-1"></i>Send Reply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CENTERED MODAL (Tour-Builder Style): CREATE NEW TICKET ── -->
+<div class="tkt-backdrop" *ngIf="createModalOpen()" (click)="createModalOpen.set(false)">
   <div class="tkt-modal" (click)="$event.stopPropagation()">
     <div class="tkt-modal-head">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-primary">{{ selectedTicket().ticket_number }}</span>
-          <span class="badge" [ngClass]="priorityBadgeClass(selectedTicket().priority)">{{ selectedTicket().priority | uppercase }}</span>
-          <span class="badge" [ngClass]="statusBadgeClass(selectedTicket().status)">{{ selectedTicket().status | titlecase }}</span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="tkt-modal-icon"><i class="ti ti-lifebuoy fs-20"></i></span>
+        <div>
+          <h5 class="fw-bold mb-0 text-dark">Create Support Ticket</h5>
+          <small class="text-muted">Log a new platform or agency support request</small>
         </div>
-        <h6 class="fw-bold mb-0 text-dark">{{ selectedTicket().subject }}</h6>
       </div>
-      <button type="button" class="btn-close" (click)="closeTicketDetail()"></button>
+      <button type="button" class="tkt-close-btn" (click)="createModalOpen.set(false)" title="Close">
+        <i class="ti ti-x fs-18"></i>
+      </button>
     </div>
 
     <div class="tkt-modal-body">
-      <div class="tkt-bubble is-user mb-3">
-        <div class="d-flex justify-content-between fs-11 text-muted mb-1">
-          <strong>{{ selectedTicket().user?.name || 'Requester' }}</strong>
-          <span>{{ selectedTicket().created_at | date:'medium' }}</span>
+      <div class="tkt-sub-panel">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="tkt-label">Subject <span class="text-danger">*</span></label>
+            <input type="text" class="form-control tkt-input" [(ngModel)]="newTicket.subject" placeholder="Brief summary of the issue">
+          </div>
+          <div class="col-md-6">
+            <label class="tkt-label">Category</label>
+            <select class="form-select tkt-input" [(ngModel)]="newTicket.category">
+              <option value="general">General</option>
+              <option value="booking">Booking Issue</option>
+              <option value="billing">Billing / Payout</option>
+              <option value="technical">Technical</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="tkt-label">Priority</label>
+            <select class="form-select tkt-input" [(ngModel)]="newTicket.priority">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="tkt-label">Message <span class="text-danger">*</span></label>
+            <textarea rows="4" class="form-control tkt-input" [(ngModel)]="newTicket.message" placeholder="Describe the issue in detail..."></textarea>
+          </div>
         </div>
-        <div class="fs-13 text-dark" style="white-space: pre-wrap;">{{ selectedTicket().message }}</div>
-      </div>
-
-      <div *ngFor="let r of selectedTicket().replies || []"
-           class="tkt-bubble mb-2"
-           [class.is-admin]="r.is_admin_reply"
-           [class.is-user]="!r.is_admin_reply">
-        <div class="d-flex justify-content-between fs-11 text-muted mb-1">
-          <strong>{{ r.user?.name || (r.is_admin_reply ? 'Super Admin' : 'User') }}</strong>
-          <span>{{ r.created_at | date:'medium' }}</span>
-        </div>
-        <div class="fs-13 text-dark" style="white-space: pre-wrap;">{{ r.message }}</div>
       </div>
     </div>
 
-    <div class="tkt-modal-foot">
-      <textarea rows="3" class="form-control form-control-sm mb-2" [(ngModel)]="replyMessage" placeholder="Write your reply..."></textarea>
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-          <label class="fs-12 text-muted mb-0">Set Status:</label>
-          <select class="form-select form-select-sm" style="width: 140px;" [(ngModel)]="replyStatus">
-            <option value="open">Open</option>
-            <option value="in_progress">In Progress</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm px-3" (click)="sendReply()" [disabled]="sendingReply() || !replyMessage.trim()">
-          <span *ngIf="sendingReply()" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!sendingReply()" class="ti ti-send me-1"></i>Send Reply
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Create New Ticket Modal -->
-<div class="tkt-backdrop" *ngIf="createModalOpen()" (click)="createModalOpen.set(false)">
-  <div class="tkt-modal" style="max-width: 540px;" (click)="$event.stopPropagation()">
-    <div class="tkt-modal-head">
-      <h6 class="fw-bold mb-0">Create Support Ticket</h6>
-      <button type="button" class="btn-close" (click)="createModalOpen.set(false)"></button>
-    </div>
-    <div class="tkt-modal-body">
-      <div class="mb-3">
-        <label class="form-label fs-13 fw-semibold">Subject <span class="text-danger">*</span></label>
-        <input type="text" class="form-control" [(ngModel)]="newTicket.subject" placeholder="Brief summary of the issue">
-      </div>
-      <div class="row g-2 mb-3">
-        <div class="col-6">
-          <label class="form-label fs-13 fw-semibold">Category</label>
-          <select class="form-select" [(ngModel)]="newTicket.category">
-            <option value="general">General</option>
-            <option value="booking">Booking Issue</option>
-            <option value="billing">Billing / Payout</option>
-            <option value="technical">Technical</option>
-          </select>
-        </div>
-        <div class="col-6">
-          <label class="form-label fs-13 fw-semibold">Priority</label>
-          <select class="form-select" [(ngModel)]="newTicket.priority">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
-          </select>
-        </div>
-      </div>
-      <div class="mb-0">
-        <label class="form-label fs-13 fw-semibold">Message <span class="text-danger">*</span></label>
-        <textarea rows="4" class="form-control" [(ngModel)]="newTicket.message" placeholder="Describe the issue in detail..."></textarea>
-      </div>
-    </div>
     <div class="tkt-modal-foot d-flex justify-content-end gap-2">
-      <button type="button" class="btn btn-light border btn-sm" (click)="createModalOpen.set(false)">Cancel</button>
-      <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitNewTicket()" [disabled]="creating()">
+      <button type="button" class="btn btn-secondary btn-sm px-3" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" (click)="submitNewTicket()" [disabled]="creating()">
         <span *ngIf="creating()" class="spinner-border spinner-border-sm me-1"></span>
-        Submit Ticket
+        <i *ngIf="!creating()" class="ti ti-device-floppy me-1"></i>Submit Ticket
       </button>
     </div>
   </div>

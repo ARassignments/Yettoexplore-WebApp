@@ -22,7 +22,8 @@
         </div>
         <p class="text-light mb-0" *ngIf="isSuperAdmin()">
           {{ adminService.stats()?.total_agencies || adminService.agencies().length }} Partner Agencies &bull;
-          {{ adminService.stats()?.total_bookings || filteredBookings.length }} Platform Bookings Active
+          {{ adminService.stats()?.total_users || adminService.users().length }} Platform Users &bull;
+          {{ saTicketStats().open + saTicketStats().in_progress }} Open Support Tickets
         </p>
         <p class="text-light mb-0" *ngIf="isAgencyOwner()">
           {{ adminService.trialStatus()?.agency_name || auth.currentUser()?.agency?.name || 'Agency Workspace' }} &bull;
@@ -30,12 +31,12 @@
         </p>
       </div>
       <div class="d-flex align-items-center flex-wrap mb-1">
-        <button *ngIf="isSuperAdmin()" type="button" class="btn btn-dark btn-md me-2 mb-2" (click)="setTab('agencies')">
-          Agencies
+        <button *ngIf="isSuperAdmin()" type="button" class="btn btn-dark btn-md me-2 mb-2" (click)="openCreateAgencyModal()">
+          <i class="ti ti-building-plus me-1"></i>New Agency
         </button>
-        <button *ngIf="isSuperAdmin()" type="button" class="btn btn-light btn-md mb-2" (click)="setTab('users')">
-          Users
-        </button>
+        <a *ngIf="isSuperAdmin()" routerLink="/dashboard/tickets" class="btn btn-light btn-md mb-2">
+          <i class="ti ti-lifebuoy me-1"></i>Support Tickets
+        </a>
         <a *ngIf="isAgencyOwner()" routerLink="/dashboard/tours" class="btn btn-dark btn-md me-2 mb-2">
           Add Tour
         </a>
@@ -51,8 +52,81 @@
   </div>
   <!-- /Welcome Wrap -->
 
-  <!-- ── DreamsPOS Primary 4 KPI Cards (sale-widget Theme) ── -->
-  <div class="row">
+  <!-- ── SUPER ADMIN: 4 PLATFORM GOVERNANCE KPI CARDS ── -->
+  <div class="row" *ngIf="isSuperAdmin()">
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-primary sale-widget flex-fill" style="cursor: pointer;" (click)="setTab('agencies')">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-primary">
+            <i class="ti ti-building fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Partner Agencies</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ adminService.stats()?.total_agencies ?? adminService.agencies().length }}</h4>
+              <span class="badge badge-soft-success"><i class="ti ti-shield-check me-1"></i>{{ adminService.stats()?.verified_agencies ?? 0 }} Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-secondary sale-widget flex-fill" style="cursor: pointer;" (click)="setTab('users')">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-secondary">
+            <i class="ti ti-users fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Platform Users</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ adminService.stats()?.total_users ?? adminService.users().length }}</h4>
+              <span class="badge badge-soft-primary">{{ adminService.stats()?.total_agency_owners ?? 0 }} Owners</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <a routerLink="/dashboard/tickets" class="card bg-teal sale-widget flex-fill text-decoration-none">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-teal">
+            <i class="ti ti-lifebuoy fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Support Tickets</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ saTicketStats().open + saTicketStats().in_progress }}</h4>
+              <span class="badge badge-soft-success">{{ saTicketStats().total }} Total</span>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <a routerLink="/dashboard/maintenance" class="card sale-widget flex-fill text-decoration-none"
+         [class.bg-danger]="saMaintenance()?.is_active"
+         [class.bg-info]="!saMaintenance()?.is_active">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white" [class.text-danger]="saMaintenance()?.is_active" [class.text-info]="!saMaintenance()?.is_active">
+            <i [class]="saMaintenance()?.is_active ? 'ti ti-shield-lock fs-24' : 'ti ti-server-2 fs-24'"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">System Status</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ saMaintenance()?.is_active ? 'LOCKED' : 'LIVE' }}</h4>
+              <span class="badge badge-soft-success">{{ saMaintenance()?.is_active ? 'Maintenance' : 'Operational' }}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── AGENCY OWNER: 4 BUSINESS KPI CARDS (sale-widget Theme) ── -->
+  <div class="row" *ngIf="!isSuperAdmin()">
     <!-- Total Revenue / GMV -->
     <div class="col-xl-3 col-sm-6 col-12 d-flex">
       <div class="card bg-primary sale-widget flex-fill">
@@ -130,9 +204,193 @@
   </ng-container>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- DREAMS POS OVERVIEW & ANALYTICS                           -->
+  <!-- SUPER ADMIN PLATFORM OVERVIEW                             -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'overview'" class="tab-content-area">
+  <div *ngIf="activeTab() === 'overview' && isSuperAdmin()" class="tab-content-area">
+    <!-- Row 1: Partner Agencies Directory + Platform Controls -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-7 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-orange"><i class="ti ti-building-store fs-18"></i></span>
+              <div>
+                <h5 class="fw-bold mb-0 text-dark">Partner Agencies</h5>
+                <small class="text-muted">Active tenant workspaces, trial access &amp; verification</small>
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-primary btn-sm px-3" (click)="openCreateAgencyModal()">
+                <i class="ti ti-plus me-1"></i>Onboard Agency
+              </button>
+              <button type="button" class="dp-period-btn" (click)="setTab('agencies')">View All</button>
+            </div>
+          </div>
+          <div class="card-body p-3">
+            <div class="dp-activity-row" *ngFor="let ag of adminService.agencies() | slice:0:6">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="dp-avatar-img">
+                  <img [src]="ag.logo || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Agency">
+                </span>
+                <div class="min-w-0">
+                  <h6 class="fw-semibold text-dark fs-13 text-truncate mb-1">
+                    {{ ag.name }}
+                    <i class="ti ti-circle-check-filled text-primary fs-13 ms-1" *ngIf="ag.is_verified"></i>
+                  </h6>
+                  <p class="fs-12 mb-0 text-muted">{{ ag.city || 'Islamabad' }} &bull; {{ ag.email }}</p>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <span class="badge rounded-pill fs-10 px-2 py-1 d-inline-block mb-1"
+                      [class.bg-success-subtle]="ag.is_permanently_free"
+                      [class.text-success]="ag.is_permanently_free"
+                      [class.bg-warning-subtle]="!ag.is_permanently_free"
+                      [class.text-warning]="!ag.is_permanently_free">
+                  {{ ag.is_permanently_free ? 'Permanent Free' : (ag.trial_status | titlecase) }}
+                </span>
+                <div class="fs-11 text-muted">{{ ag.tours_count || 0 }} Tours &bull; {{ ag.users_count || 0 }} Users</div>
+              </div>
+            </div>
+            <div *ngIf="adminService.agencies().length === 0" class="text-center py-4 text-muted fs-13">
+              No agencies onboarded yet.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Platform Governance & System Controls -->
+      <div class="col-xl-5 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center gap-2">
+            <span class="dp-head-icon is-blue"><i class="ti ti-shield-cog fs-18"></i></span>
+            <div>
+              <h5 class="fw-bold mb-0 text-dark">Platform Controls</h5>
+              <small class="text-muted">Quick access to system governance tools</small>
+            </div>
+          </div>
+          <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+            <!-- Maintenance Live Card -->
+            <div class="p-3 rounded-3 border"
+                 [class.bg-danger-subtle]="saMaintenance()?.is_active"
+                 [class.bg-light]="!saMaintenance()?.is_active">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div>
+                  <div class="fw-bold fs-13 text-dark">
+                    <i class="ti me-1" [class.ti-shield-lock]="saMaintenance()?.is_active" [class.ti-circle-check]="!saMaintenance()?.is_active"
+                       [class.text-danger]="saMaintenance()?.is_active" [class.text-success]="!saMaintenance()?.is_active"></i>
+                    {{ saMaintenance()?.is_active ? 'Maintenance Mode ACTIVE' : 'All Systems Operational' }}
+                  </div>
+                  <div class="fs-12 text-muted mt-1">{{ saMaintenance()?.title || 'No scheduled downtime active.' }}</div>
+                </div>
+                <a routerLink="/dashboard/maintenance" class="btn btn-sm btn-dark text-nowrap">Configure</a>
+              </div>
+            </div>
+
+            <!-- Support Tickets Summary Tiles -->
+            <div class="row g-2">
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <div class="dp-info-label">Open</div>
+                  <div class="dp-info-val text-warning">{{ saTicketStats().open }}</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <div class="dp-info-label">In Progress</div>
+                  <div class="dp-info-val text-info">{{ saTicketStats().in_progress }}</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <div class="dp-info-label">Resolved</div>
+                  <div class="dp-info-val text-success">{{ saTicketStats().resolved }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+              <a routerLink="/dashboard/support-settings" class="btn btn-outline-primary btn-sm flex-fill">
+                <i class="ti ti-headset me-1"></i>Support &amp; Legal CMS
+              </a>
+              <a routerLink="/dashboard/profile" class="btn btn-outline-secondary btn-sm flex-fill">
+                <i class="ti ti-user-cog me-1"></i>Account Settings
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Recent Support Tickets + Recent Platform Users -->
+    <div class="row g-3">
+      <div class="col-xl-6 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-4 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-teal"><i class="ti ti-lifebuoy fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">Recent Support Tickets</h5>
+            </div>
+            <a routerLink="/dashboard/tickets" class="dp-period-btn text-decoration-none">View All</a>
+          </div>
+          <div class="card-body p-3">
+            <div class="dp-activity-row" *ngFor="let t of saRecentTickets()">
+              <div class="min-w-0">
+                <div class="fw-bold text-primary fs-11">{{ t.ticket_number }}</div>
+                <div class="fw-semibold text-dark fs-13 text-truncate" style="max-width: 280px;">{{ t.subject }}</div>
+                <div class="fs-11 text-muted">{{ t.user?.name || 'User' }} &bull; {{ t.created_at | date:'mediumDate' }}</div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <span class="badge bg-warning-subtle text-warning border fs-10 me-1">{{ t.priority | uppercase }}</span>
+                <span class="badge bg-light text-dark border fs-10">{{ t.status | titlecase }}</span>
+              </div>
+            </div>
+            <div *ngIf="saRecentTickets().length === 0" class="text-center py-4 text-muted fs-13">
+              No support tickets yet. All clear!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-6 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-4 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-blue"><i class="ti ti-users fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">Recent Platform Users</h5>
+            </div>
+            <button type="button" class="dp-period-btn" (click)="setTab('users')">View All</button>
+          </div>
+          <div class="card-body p-3">
+            <div class="dp-activity-row" *ngFor="let u of filteredUsers | slice:0:5">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="dp-avatar-circle">{{ (u.name || 'U')[0] }}</span>
+                <div class="min-w-0">
+                  <div class="fw-semibold text-dark fs-13 text-truncate">{{ u.name }}</div>
+                  <div class="fs-12 text-muted text-truncate">{{ u.email }}</div>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <span class="badge rounded-pill fs-10 px-2"
+                      [class.bg-primary-subtle]="u.role === 'super_admin'"
+                      [class.text-primary]="u.role === 'super_admin'"
+                      [class.bg-info-subtle]="u.role !== 'super_admin'"
+                      [class.text-info]="u.role !== 'super_admin'">
+                  {{ u.role === 'super_admin' ? 'Super Admin' : 'Agency Owner' }}
+                </span>
+                <div class="fs-11 text-muted mt-1">{{ u.agency?.name || 'Platform' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- AGENCY OWNER: DREAMS POS OVERVIEW & ANALYTICS             -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab() === 'overview' && !isSuperAdmin()" class="tab-content-area">
 
     <!-- ── DreamsPOS Bookings & Revenue Chart + Overall Information Row ── -->
     <div class="row g-3 mb-4">
@@ -538,114 +796,157 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB 2: AGENCIES MANAGEMENT (Super Admin Only)             -->
+  <!-- TAB 2: AGENCIES MANAGEMENT (Standard DreamsPOS DataTable) -->
   <!-- ═════════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab() === 'agencies'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-dark">SaaS Travel Agency Tenants</h5>
-          <p class="fs-13 text-muted mb-0">Platform governance, trial lifecycle, commission rates, and agency verification.</p>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <div class="input-group input-group-sm" style="width: 220px;">
-            <span class="input-group-text bg-light border-0"><i class="ti ti-search"></i></span>
-            <input type="text" class="form-control bg-light border-0" placeholder="Search agencies..." [ngModel]="agencySearch()" (ngModelChange)="agencySearch.set($event)">
-          </div>
-          <button class="btn btn-primary btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm px-3" (click)="openCreateAgencyModal()">
-            <i class="ti ti-plus fs-14"></i> Onboard Agency
-          </button>
+    <!-- DreamsPOS Page Header -->
+    <div class="page-header">
+      <div class="add-item d-flex">
+        <div class="page-title">
+          <h4 class="fw-bold">Partner Agencies</h4>
+          <h6>Manage travel agency tenants, trial access, verification &amp; commission</h6>
         </div>
       </div>
-      <div class="card-body p-4">
+      <ul class="table-top-head">
+        <li>
+          <a href="javascript:void(0);" (click)="adminService.getAgencies(true).subscribe()" title="Refresh">
+            <i class="ti ti-refresh"></i>
+          </a>
+        </li>
+      </ul>
+      <div class="page-btn">
+        <a href="javascript:void(0);" class="btn btn-primary" (click)="openCreateAgencyModal()">
+          <i class="ti ti-circle-plus me-1"></i>Onboard Agency
+        </a>
+      </div>
+    </div>
+
+    <!-- Standard DreamsPOS Agencies Table Card -->
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+          <div class="search-input">
+            <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+            <input type="search" class="form-control form-control-sm" placeholder="Search agency, city or email..."
+                   [ngModel]="agencySearch()" (ngModelChange)="agencySearch.set($event); agencyPage.set(1)">
+          </div>
+        </div>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+              {{ agencyStatusFilter() === 'all' ? 'Status' : (agencyStatusFilter() | titlecase) }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="agencyStatusFilter.set('all'); agencyPage.set(1)">All Status</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="agencyStatusFilter.set('active'); agencyPage.set(1)">Active</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="agencyStatusFilter.set('suspended'); agencyPage.set(1)">Suspended</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+          <table class="table mb-0">
+            <thead class="thead-light">
               <tr>
-                <th class="border-0">Agency Tenant</th>
-                <th class="border-0">City & Contact</th>
-                <th class="border-0">Trial / Access</th>
-                <th class="border-0">Commission</th>
-                <th class="border-0">Tours Listed</th>
-                <th class="border-0">Verification</th>
-                <th class="border-0">Status</th>
-                <th class="border-0 text-end">Governance</th>
+                <th style="width: 52px;">#</th>
+                <th>Agency Name</th>
+                <th>City &amp; Contact</th>
+                <th>Trial / Access</th>
+                <th>Commission</th>
+                <th>Tours &amp; GMV</th>
+                <th>Verified</th>
+                <th>Status</th>
+                <th class="no-sort text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let ag of filteredAgencies">
+              <tr *ngIf="filteredAgencies.length === 0">
+                <td colspan="9" class="text-center py-5 text-muted">
+                  <i class="ti ti-building-off fs-32 d-block mb-2"></i>
+                  No agencies found. Click <strong>Onboard Agency</strong> to create one.
+                </td>
+              </tr>
+
+              <tr *ngFor="let ag of paginatedAgencies; let i = index">
+                <td class="text-muted fw-medium">{{ (agencyPage() - 1) * agencyPageSize() + i + 1 }}</td>
                 <td>
-                  <div class="d-flex align-items-center gap-3">
-                    <img [src]="ag.logo || 'assets/user/img/team/team-2.jpg'" alt="" class="avatar avatar-md rounded-3 object-fit-cover shadow-sm">
+                  <div class="d-flex align-items-center">
+                    <span class="avatar avatar-sm bg-light rounded-circle me-2 overflow-hidden flex-shrink-0">
+                      <img [src]="ag.logo || 'assets/dashboard/img/profiles/avator1.jpg'" alt="" class="w-100 h-100 object-fit-cover">
+                    </span>
                     <div>
-                      <h6 class="mb-0 fw-bold text-dark">{{ ag.name }}</h6>
-                      <span class="fs-12 text-muted">Lic: {{ ag.license_number || 'DTS-REG-2024' }}</span>
+                      <span class="fw-semibold text-gray-9 d-block">{{ ag.name }}</span>
+                      <span class="fs-11 text-muted">{{ ag.license_number || 'Licensed Partner' }}</span>
                     </div>
                   </div>
                 </td>
                 <td>
                   <span class="d-block text-dark fs-13">{{ ag.city || 'Islamabad' }}</span>
-                  <span class="fs-12 text-muted">{{ ag.email }} &bull; {{ ag.phone }}</span>
+                  <span class="fs-12 text-muted">{{ ag.email }}</span>
                 </td>
                 <td>
-                  <span class="badge bg-success-transparent text-success rounded-pill px-2 py-1 fs-11" *ngIf="ag.is_permanently_free">
-                    <i class="ti ti-crown me-1"></i> Permanent Free
+                  <span class="badge bg-success-transparent text-success fs-11" *ngIf="ag.is_permanently_free">
+                    <i class="ti ti-crown me-1"></i>Permanent Free
                   </span>
-                  <span class="badge bg-warning-transparent text-warning rounded-pill px-2 py-1 fs-11" *ngIf="!ag.is_permanently_free">
-                    <i class="ti ti-clock me-1"></i> 14-Day Trial
+                  <span class="badge bg-warning-transparent text-warning fs-11" *ngIf="!ag.is_permanently_free">
+                    <i class="ti ti-clock me-1"></i>{{ ag.trial_status | titlecase }}
                   </span>
                 </td>
+                <td><span class="fw-semibold text-primary">{{ ag.commission_rate || 3 }}%</span></td>
                 <td>
-                  <strong class="text-primary">{{ ag.commission_rate || 3.00 }}%</strong>
+                  <span class="d-block fw-semibold text-dark fs-12">{{ ag.tours_count || 0 }} Tours</span>
+                  <span class="fs-11 text-success fw-semibold">${{ (ag.bookings_sum_total_amount || 0) | number }} GMV</span>
                 </td>
                 <td>
-                  <span class="d-block fw-semibold text-dark">{{ ag.tours_count || 4 }} Tours</span>
-                  <span class="fs-12 text-success fw-bold">USD {{ (ag.bookings_sum_total_amount || 189875) | number }} GMV</span>
-                </td>
-                <td>
-                  <button class="btn btn-sm rounded-pill fw-semibold"
-                          [class.btn-success]="ag.is_verified"
-                          [class.btn-outline-secondary]="!ag.is_verified"
-                          (click)="toggleAgencyVerification(ag)">
-                    <i class="ti" [class.ti-check]="ag.is_verified" [class.ti-x]="!ag.is_verified"></i>
+                  <button type="button"
+                          class="badge border-0 fw-medium fs-10 px-2 py-1"
+                          [class.bg-success]="ag.is_verified"
+                          [class.bg-secondary]="!ag.is_verified"
+                          (click)="toggleAgencyVerification(ag)"
+                          title="Click to toggle verification">
+                    <i class="ti me-1" [class.ti-check]="ag.is_verified" [class.ti-clock]="!ag.is_verified"></i>
                     {{ ag.is_verified ? 'Verified' : 'Pending' }}
                   </button>
                 </td>
                 <td>
-                  <span class="badge rounded-pill px-3 py-1"
-                        [class.bg-success-transparent]="ag.status === 'active'"
-                        [class.text-success]="ag.status === 'active'"
-                        [class.bg-warning-transparent]="ag.status !== 'active'"
-                        [class.text-warning]="ag.status !== 'active'">
-                    {{ ag.status | uppercase }}
+                  <span class="badge fw-medium fs-10"
+                        [class.bg-success]="ag.status === 'active'"
+                        [class.bg-danger]="ag.status !== 'active'">
+                    {{ ag.status | titlecase }}
                   </span>
                 </td>
-                <td class="text-end text-nowrap">
-                  <button class="btn btn-sm btn-outline-warning rounded-pill me-1 shadow-xs" (click)="openExtendTrialModal(ag)">
-                    <i class="ti ti-clock-plus me-1"></i> Trial
-                  </button>
-                  <button type="button"
-                          class="btn btn-sm btn-outline-danger rounded-circle p-2 me-1 shadow-xs"
-                          title="Delete Agency Permanently"
-                          (click)="openDeleteAgencyModal(ag)">
-                    <i class="ti ti-trash"></i>
-                  </button>
-                  <div class="dropdown d-inline-block">
-                    <button type="button" class="btn btn-light btn-sm rounded-circle p-2" data-bs-toggle="dropdown">
-                      <i class="ti ti-dots-vertical"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                      <li><a class="dropdown-item" href="javascript:void(0);" (click)="toggleAgencyStatus(ag, 'active')"><i class="ti ti-check text-success me-2"></i> Set Active</a></li>
-                      <li><a class="dropdown-item" href="javascript:void(0);" (click)="toggleAgencyStatus(ag, 'suspended')"><i class="ti ti-ban text-warning me-2"></i> Suspend Tenant</a></li>
-                      <li><hr class="dropdown-divider"></li>
-                      <li><a class="dropdown-item text-danger fw-medium" href="javascript:void(0);" (click)="openDeleteAgencyModal(ag)"><i class="ti ti-trash me-2"></i> Delete Permanently</a></li>
-                    </ul>
+                <td class="action-table-data">
+                  <div class="edit-delete-action justify-content-end">
+                    <a class="me-2 p-2" href="javascript:void(0);" (click)="openEditAgencyModal(ag)" title="Edit Agency">
+                      <i class="ti ti-edit fs-16"></i>
+                    </a>
+                    <a class="me-2 p-2" href="javascript:void(0);" (click)="openExtendTrialModal(ag)" title="Extend Trial / Free Access">
+                      <i class="ti ti-clock-plus fs-16"></i>
+                    </a>
+                    <a class="me-2 p-2"
+                       href="javascript:void(0);"
+                       (click)="toggleAgencyStatus(ag, ag.status === 'active' ? 'suspended' : 'active')"
+                       [title]="ag.status === 'active' ? 'Suspend Agency' : 'Activate Agency'">
+                      <i class="ti fs-16" [class.ti-ban]="ag.status === 'active'" [class.ti-circle-check]="ag.status !== 'active'"></i>
+                    </a>
+                    <a class="p-2 text-danger" href="javascript:void(0);" (click)="openDeleteAgencyModal(ag)" title="Delete Agency Permanently">
+                      <i class="ti ti-trash fs-16"></i>
+                    </a>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <app-table-pagination
+          [totalItems]="filteredAgencies.length"
+          [currentPage]="agencyPage()"
+          [pageSize]="agencyPageSize()"
+          (pageChange)="agencyPage.set($event)"
+          (pageSizeChange)="agencyPageSize.set($event); agencyPage.set(1)">
+        </app-table-pagination>
       </div>
     </div>
   </div>
@@ -866,178 +1167,257 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB 4: BOOKINGS & QR PASSES                               -->
+  <!-- TAB 4: BOOKINGS & QR PASSES (Standard DreamsPOS DataTable)-->
   <!-- ═════════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab() === 'bookings'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-dark">
-            Bookings Ledger & Digital Passes
-          </h5>
-          <p class="fs-13 text-muted mb-0">Passenger booking records, settlements, and digital QR tokens.</p>
+    <!-- DreamsPOS Page Header -->
+    <div class="page-header">
+      <div class="add-item d-flex">
+        <div class="page-title">
+          <h4 class="fw-bold">Bookings &amp; Digital Passes</h4>
+          <h6>Manage traveler booking records, settlements &amp; QR boarding passes</h6>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <select class="form-select form-select-sm bg-light border-0" style="width: 140px;" [ngModel]="bookingFilterStatus()" (ngModelChange)="bookingFilterStatus.set($event)">
-            <option value="all">All Statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-          <div class="input-group input-group-sm" style="width: 220px;">
-            <span class="input-group-text bg-light border-0"><i class="ti ti-search"></i></span>
-            <input type="text" class="form-control bg-light border-0" placeholder="Search booking #..." [ngModel]="bookingSearch()" (ngModelChange)="bookingSearch.set($event)">
+      </div>
+      <ul class="table-top-head">
+        <li>
+          <a href="javascript:void(0);" (click)="adminService.getAgencyBookings(undefined, true).subscribe()" title="Refresh">
+            <i class="ti ti-refresh"></i>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Standard DreamsPOS Bookings Table Card -->
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+          <div class="search-input">
+            <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+            <input type="search" class="form-control form-control-sm" placeholder="Search booking #, customer or tour..."
+                   [ngModel]="bookingSearch()" (ngModelChange)="bookingSearch.set($event); bookingPage.set(1)">
+          </div>
+        </div>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+              {{ bookingFilterStatus() === 'all' ? 'Status' : (bookingFilterStatus() | titlecase) }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="bookingFilterStatus.set('all'); bookingPage.set(1)">All Status</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="bookingFilterStatus.set('pending'); bookingPage.set(1)">Pending</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="bookingFilterStatus.set('confirmed'); bookingPage.set(1)">Confirmed</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="bookingFilterStatus.set('completed'); bookingPage.set(1)">Completed</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="bookingFilterStatus.set('cancelled'); bookingPage.set(1)">Cancelled</a></li>
+            </ul>
           </div>
         </div>
       </div>
-      <div class="card-body p-4">
+
+      <div class="card-body p-0">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+          <table class="table mb-0">
+            <thead class="thead-light">
               <tr>
-                <th class="border-0">Booking #</th>
-                <th class="border-0">Customer</th>
-                <th class="border-0">Tour Package</th>
-                <th class="border-0">Departure</th>
-                <th class="border-0">Amount</th>
-                <th class="border-0">Payment Method</th>
-                <th class="border-0">Status</th>
-                <th class="border-0 text-end">Boarding Pass</th>
+                <th style="width: 52px;">#</th>
+                <th>Booking #</th>
+                <th>Customer</th>
+                <th>Tour Package</th>
+                <th>Departure</th>
+                <th>Amount</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th class="no-sort text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let b of filteredBookings">
+              <tr *ngIf="filteredBookings.length === 0">
+                <td colspan="9" class="text-center py-5 text-muted">
+                  <i class="ti ti-ticket-off fs-32 d-block mb-2"></i>
+                  No bookings found matching your filter.
+                </td>
+              </tr>
+
+              <tr *ngFor="let b of paginatedBookings; let i = index">
+                <td class="text-muted fw-medium">{{ (bookingPage() - 1) * bookingPageSize() + i + 1 }}</td>
                 <td>
-                  <strong class="text-primary fs-13">{{ b.booking_number }}</strong>
+                  <a href="javascript:void(0);" class="fw-semibold text-primary" (click)="openBookingPass(b)">
+                    {{ b.booking_number }}
+                  </a>
                 </td>
                 <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="avatar avatar-sm rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fs-12 fw-bold">
+                  <div class="d-flex align-items-center">
+                    <span class="avatar avatar-sm rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center fs-12 fw-bold me-2 flex-shrink-0">
                       {{ (b.user?.name || 'T')[0] }}
                     </span>
                     <div>
-                      <h6 class="mb-0 fs-13 fw-semibold">{{ b.user?.name || 'Sarah Khan' }}</h6>
-                      <span class="fs-11 text-muted">{{ b.user?.phone || '+92 300 0000000' }}</span>
+                      <span class="fw-semibold text-gray-9 d-block">{{ b.user?.name || 'Traveler' }}</span>
+                      <span class="fs-12 text-muted">{{ b.user?.phone || b.user?.email || '—' }}</span>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <span class="fw-semibold text-dark fs-13">{{ b.tour?.title || 'Expedition' }}</span>
+                  <span class="fw-semibold text-gray-9 d-block">{{ b.tour?.title || 'Expedition' }}</span>
+                  <span class="fs-12 text-muted" *ngIf="b.agency?.name">{{ b.agency.name }}</span>
+                </td>
+                <td>{{ b.travel_date | date:'dd MMM yyyy' }}</td>
+                <td>
+                  <span class="fw-semibold text-dark d-block">USD {{ b.total_amount | number }}</span>
+                  <span class="fs-11 text-success" *ngIf="b.discount_amount > 0">-USD {{ b.discount_amount | number }} Promo</span>
                 </td>
                 <td>
-                  <span class="fs-12 text-muted">{{ b.travel_date | date:'mediumDate' }}</span>
+                  <span class="badge bg-light text-dark border fs-10">{{ (b.payment_method || 'CARD') | uppercase }}</span>
                 </td>
                 <td>
-                  <strong class="text-dark">USD {{ b.total_amount | number }}</strong>
-                  <span class="fs-11 text-success d-block" *ngIf="b.discount_amount > 0">-USD {{ b.discount_amount | number }} Promo</span>
-                </td>
-                <td>
-                  <span class="badge bg-light text-dark">{{ b.payment_method | uppercase }}</span>
-                </td>
-                <td>
-                  <span class="badge bg-success-transparent text-success rounded-pill px-3 py-1">
-                    {{ b.status | uppercase }}
+                  <span class="badge fw-medium fs-10"
+                        [class.bg-success]="b.status === 'confirmed' || b.status === 'completed'"
+                        [class.bg-warning]="b.status === 'pending'"
+                        [class.bg-danger]="b.status === 'cancelled'">
+                    <i class="ti ti-point-filled me-1"></i>{{ b.status | titlecase }}
                   </span>
                 </td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-primary rounded-pill d-inline-flex align-items-center gap-1" (click)="openBookingPass(b)">
-                    <i class="ti ti-qrcode"></i> Digital Pass
-                  </button>
+                <td class="action-table-data">
+                  <div class="edit-delete-action justify-content-end">
+                    <a class="p-2" href="javascript:void(0);" (click)="openBookingPass(b)" title="View Digital QR Pass">
+                      <i class="ti ti-qrcode fs-16"></i>
+                    </a>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <app-table-pagination
+          [totalItems]="filteredBookings.length"
+          [currentPage]="bookingPage()"
+          [pageSize]="bookingPageSize()"
+          (pageChange)="bookingPage.set($event)"
+          (pageSizeChange)="bookingPageSize.set($event); bookingPage.set(1)">
+        </app-table-pagination>
       </div>
     </div>
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB 5: USERS & STAFF                                      -->
+  <!-- TAB 5: PLATFORM USERS (Standard DreamsPOS DataTable)      -->
   <!-- ═════════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab() === 'users'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-dark">
-            Platform Users & Role Governance
-          </h5>
-          <p class="fs-13 text-muted mb-0">Oversee Super Admins, Agency Partners, Tour Guides, and Travelers.</p>
+    <!-- DreamsPOS Page Header -->
+    <div class="page-header">
+      <div class="add-item d-flex">
+        <div class="page-title">
+          <h4 class="fw-bold">Platform Users</h4>
+          <h6>Manage agency owners, roles &amp; account status across the platform</h6>
         </div>
-        <div class="d-flex align-items-center gap-2">
-          <div class="input-group input-group-sm" style="width: 250px;">
-            <span class="input-group-text bg-light border-0"><i class="ti ti-search"></i></span>
-            <input type="text" class="form-control bg-light border-0" placeholder="Search users..." [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)">
+      </div>
+      <ul class="table-top-head">
+        <li>
+          <a href="javascript:void(0);" (click)="adminService.getUsers(true).subscribe()" title="Refresh">
+            <i class="ti ti-refresh"></i>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Standard DreamsPOS Users Table Card -->
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+          <div class="search-input">
+            <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+            <input type="search" class="form-control form-control-sm" placeholder="Search name, email or agency..."
+                   [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event); userPage.set(1)">
+          </div>
+        </div>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+              {{ userStatusFilter() === 'all' ? 'Status' : (userStatusFilter() | titlecase) }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="userStatusFilter.set('all'); userPage.set(1)">All Status</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="userStatusFilter.set('active'); userPage.set(1)">Active</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="userStatusFilter.set('inactive'); userPage.set(1)">Deactivated</a></li>
+            </ul>
           </div>
         </div>
       </div>
-      <div class="card-body p-4">
+
+      <div class="card-body p-0">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+          <table class="table mb-0">
+            <thead class="thead-light">
               <tr>
-                <th class="border-0">User Profile</th>
-                <th class="border-0">Email Address</th>
-                <th class="border-0">Phone</th>
-                <th class="border-0">Role</th>
-                <th class="border-0">Associated Agency</th>
-                <th class="border-0">Account State</th>
-                <th class="border-0 text-end" *ngIf="isSuperAdmin()">Toggle Status</th>
+                <th style="width: 52px;">#</th>
+                <th>User Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Agency</th>
+                <th>Status</th>
+                <th class="no-sort text-end" *ngIf="isSuperAdmin()">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let u of filteredUsers">
+              <tr *ngIf="filteredUsers.length === 0">
+                <td colspan="8" class="text-center py-5 text-muted">
+                  <i class="ti ti-users-minus fs-32 d-block mb-2"></i>
+                  No users found.
+                </td>
+              </tr>
+
+              <tr *ngFor="let u of paginatedUsers; let i = index">
+                <td class="text-muted fw-medium">{{ (userPage() - 1) * userPageSize() + i + 1 }}</td>
                 <td>
-                  <div class="d-flex align-items-center gap-3">
-                    <img [src]="u.avatar || 'assets/user/img/team/team-2.jpg'" alt="" class="avatar avatar-md rounded-circle object-fit-cover shadow-sm">
-                    <div>
-                      <h6 class="mb-0 fw-bold text-dark">{{ u.name }}</h6>
-                      <span class="fs-11 text-muted">ID #{{ u.id }}</span>
-                    </div>
+                  <div class="d-flex align-items-center">
+                    <span class="avatar avatar-sm bg-light text-primary rounded-circle me-2 overflow-hidden d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0">
+                      <img *ngIf="u.avatar" [src]="u.avatar" alt="" class="w-100 h-100 object-fit-cover">
+                      <span *ngIf="!u.avatar">{{ (u.name || 'U')[0] }}</span>
+                    </span>
+                    <span class="fw-semibold text-gray-9">{{ u.name }}</span>
                   </div>
                 </td>
+                <td class="fs-13">{{ u.email }}</td>
+                <td class="fs-13 text-muted">{{ u.phone || '—' }}</td>
                 <td>
-                  <span class="text-dark fs-13">{{ u.email }}</span>
-                </td>
-                <td>
-                  <span class="text-muted fs-13">{{ u.phone || 'N/A' }}</span>
-                </td>
-                <td>
-                  <span class="badge rounded-pill px-3 py-1 fw-bold"
-                        [class.bg-danger-transparent]="u.role === 'super_admin'"
-                        [class.text-danger]="u.role === 'super_admin'"
-                        [class.bg-teal-transparent]="u.role === 'agency_owner'"
-                        [class.text-teal]="u.role === 'agency_owner'"
-                        [class.bg-primary-transparent]="u.role === 'customer'"
-                        [class.text-primary]="u.role === 'customer'">
-                    {{ u.role | uppercase }}
+                  <span class="badge fw-medium fs-10"
+                        [class.bg-primary-transparent]="u.role === 'super_admin'"
+                        [class.text-primary]="u.role === 'super_admin'"
+                        [class.bg-info-transparent]="u.role !== 'super_admin'"
+                        [class.text-info]="u.role !== 'super_admin'">
+                    {{ u.role === 'super_admin' ? 'Super Admin' : 'Agency Owner' }}
                   </span>
                 </td>
+                <td class="fs-13 text-muted">{{ u.agency?.name || 'Platform' }}</td>
                 <td>
-                  <span class="text-muted fs-13">{{ u.agency?.name || 'Direct / Platform' }}</span>
-                </td>
-                <td>
-                  <span class="badge rounded-pill px-3 py-1"
-                        [class.bg-success-transparent]="u.is_active"
-                        [class.text-success]="u.is_active"
-                        [class.bg-danger-transparent]="!u.is_active"
-                        [class.text-danger]="!u.is_active">
-                    {{ u.is_active ? 'ACTIVE' : 'DEACTIVATED' }}
+                  <span class="badge fw-medium fs-10"
+                        [class.bg-success]="u.is_active"
+                        [class.bg-danger]="!u.is_active">
+                    {{ u.is_active ? 'Active' : 'Deactivated' }}
                   </span>
                 </td>
-                <td class="text-end" *ngIf="isSuperAdmin()">
-                  <button class="btn btn-sm rounded-pill"
-                          [class.btn-outline-danger]="u.is_active"
-                          [class.btn-outline-success]="!u.is_active"
-                          (click)="toggleUserStatus(u)">
-                    <i class="ti" [class.ti-lock]="u.is_active" [class.ti-lock-open]="!u.is_active"></i>
-                    {{ u.is_active ? 'Deactivate' : 'Activate' }}
-                  </button>
+                <td class="action-table-data" *ngIf="isSuperAdmin()">
+                  <div class="edit-delete-action justify-content-end">
+                    <a class="p-2"
+                       [class.text-danger]="u.is_active"
+                       [class.text-success]="!u.is_active"
+                       href="javascript:void(0);"
+                       (click)="toggleUserStatus(u)"
+                       [title]="u.is_active ? 'Deactivate User' : 'Activate User'">
+                      <i class="ti fs-16" [class.ti-lock]="u.is_active" [class.ti-lock-open]="!u.is_active"></i>
+                    </a>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <app-table-pagination
+          [totalItems]="filteredUsers.length"
+          [currentPage]="userPage()"
+          [pageSize]="userPageSize()"
+          (pageChange)="userPage.set($event)"
+          (pageSizeChange)="userPageSize.set($event); userPage.set(1)">
+        </app-table-pagination>
       </div>
     </div>
   </div>
@@ -1120,83 +1500,241 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: ONBOARD NEW AGENCY (Super Admin Only)               -->
+  <!-- FULLSCREEN MODAL: ONBOARD / EDIT AGENCY (Tour Builder UI) -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createAgencyModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <i class="ti ti-building-plus fs-20"></i>
-            <h5 class="modal-title fw-bold text-white mb-0">Onboard New Agency Tenant (Platform Management)</h5>
+  <div *ngIf="createAgencyModalOpen()" class="ag-fs-backdrop">
+    <div class="ag-fs-shell">
+      <!-- Top Header Bar -->
+      <div class="ag-fs-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="ag-fs-icon"><i class="ti ti-building-store fs-20"></i></span>
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">
+              {{ isEditAgencyMode() ? ('Edit Agency — ' + (newAgencyData.name || 'Tenant')) : 'Onboard New Travel Agency' }}
+            </h5>
+            <small class="text-muted">
+              {{ isEditAgencyMode() ? 'Update agency profile, commercial commission, verification & access settings' : 'Create a new SaaS agency workspace and primary owner login credentials' }}
+            </small>
           </div>
-          <button type="button" class="btn-close btn-close-white" (click)="createAgencyModalOpen.set(false)"></button>
         </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateAgency()">
-            <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">Agency Tenant Information</h6>
-            <div class="row g-3 mb-4">
-              <div class="col-md-6 col-12">
-                <label class="form-label fs-13 fw-semibold">Agency Legal Name <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.name" name="name" placeholder="e.g. Karakoram Nomads Travel" required>
-              </div>
-              <div class="col-md-6 col-12">
-                <label class="form-label fs-13 fw-semibold">Official Contact Email <span class="text-danger">*</span></label>
-                <input type="email" class="form-control" [(ngModel)]="newAgencyData.email" name="email" placeholder="contact@karakoramnomads.pk" required>
-              </div>
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">City / Headquarters</label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.city" name="city" placeholder="e.g. Skardu / Islamabad">
-              </div>
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">WhatsApp / Phone</label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.phone" name="phone" placeholder="+92 300 1234567">
-              </div>
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">DTS License #</label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.license_number" name="license_number" placeholder="DTS-ISB-2026-991">
-              </div>
+        <button type="button" class="ag-fs-close" (click)="closeAgencyModal()" title="Close">
+          <i class="ti ti-x fs-18"></i>
+        </button>
+      </div>
+
+      <!-- Tab Navigation Strip -->
+      <div class="ag-fs-tabs-wrap">
+        <div class="ag-fs-container">
+          <div class="ag-fs-tabs">
+            <button type="button" class="ag-fs-tab-btn" [class.active]="agencyModalTab() === 'info'" (click)="agencyModalTab.set('info')">
+              <i class="ti ti-building"></i>
+              <span>1. Agency Profile</span>
+            </button>
+            <button type="button" class="ag-fs-tab-btn" [class.active]="agencyModalTab() === 'commercial'" (click)="agencyModalTab.set('commercial')">
+              <i class="ti ti-shield-check"></i>
+              <span>2. Commercial &amp; Access</span>
+            </button>
+            <button type="button" class="ag-fs-tab-btn" *ngIf="!isEditAgencyMode()" [class.active]="agencyModalTab() === 'owner'" (click)="agencyModalTab.set('owner')">
+              <i class="ti ti-user-shield"></i>
+              <span>3. Agency Owner Login</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitCreateAgency()" class="ag-fs-form">
+        <div class="ag-fs-body">
+          <div class="ag-fs-container">
+            <div *ngIf="agencyFormError()" class="alert alert-danger py-2 px-3 fs-13 mb-3">
+              {{ agencyFormError() }}
             </div>
 
-            <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">Trial Lifecycle</h6>
-            <div class="row g-3 mb-4">
-              <div class="col-md-6 col-12">
-                <label class="form-label fs-13 fw-semibold">Free Trial (Days)</label>
-                <input type="number" class="form-control" [(ngModel)]="newAgencyData.trial_days" name="trial_days" [disabled]="newAgencyData.is_permanently_free">
+            <!-- TAB 1: Agency Profile -->
+            <div *ngIf="agencyModalTab() === 'info'" class="ag-fs-card">
+              <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom">
+                <span class="dp-head-icon is-orange"><i class="ti ti-building fs-18"></i></span>
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Agency Legal &amp; Contact Information</h6>
+                  <small class="text-muted">Business identity, headquarters location, and official contact channels.</small>
+                </div>
               </div>
-              <div class="col-md-6 col-12 d-flex align-items-end">
-                <div class="form-check mb-2">
-                  <input class="form-check-input" type="checkbox" id="permFreeCheck" [(ngModel)]="newAgencyData.is_permanently_free" name="is_permanently_free">
-                  <label class="form-check-label fs-13 fw-semibold" for="permFreeCheck">Permanently Free</label>
+
+              <div class="ag-sub-panel mb-3">
+                <!-- Agency Logo / Profile Image Upload -->
+                <div class="d-flex align-items-center gap-3 flex-wrap pb-3 mb-3 border-bottom">
+                  <div class="ag-logo-box">
+                    <img [src]="agencyLogoPreview() || 'assets/dashboard/img/profiles/avator1.jpg'" alt="Agency Logo">
+                    <button type="button" class="ag-logo-remove" *ngIf="agencyLogoPreview()" (click)="removeAgencyLogo()" title="Remove Logo">&times;</button>
+                  </div>
+                  <div>
+                    <div class="fw-semibold fs-13 text-dark mb-1">Agency Profile Image / Logo</div>
+                    <label class="btn btn-primary btn-sm mb-1" style="cursor: pointer;">
+                      <i class="ti ti-upload me-1"></i>{{ agencyLogoPreview() ? 'Change Image' : 'Upload Image' }}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" class="d-none" (change)="onAgencyLogoSelected($event)">
+                    </label>
+                    <div class="fs-11 text-muted">Upload JPG, PNG, or WEBP below 2 MB.</div>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="ag-label">Agency Legal Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.name" name="ag_name" placeholder="e.g. Karakoram Nomads Travel" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="ag-label">Official Contact Email <span class="text-danger">*</span></label>
+                    <input type="email" class="form-control ag-input" [(ngModel)]="newAgencyData.email" name="ag_email" placeholder="contact@agency.com" required>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Phone / WhatsApp</label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.phone" name="ag_phone" placeholder="+92 300 1234567">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">City / Headquarters</label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.city" name="ag_city" placeholder="e.g. Islamabad / Kuala Lumpur">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Country / Region</label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.country_region" name="ag_country" placeholder="e.g. Pakistan / Malaysia">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Default Currency</label>
+                    <select class="form-select ag-input" [(ngModel)]="newAgencyData.currency" name="ag_currency">
+                      <option value="USD">USD ($)</option>
+                      <option value="PKR">PKR (Rs)</option>
+                      <option value="MYR">MYR (RM)</option>
+                      <option value="AED">AED</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">License / Registration #</label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.license_number" name="ag_license" placeholder="e.g. DTS-ISB-2026-991">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Office Address</label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.address" name="ag_address" placeholder="Street / Plaza address">
+                  </div>
                 </div>
               </div>
             </div>
 
-            <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">Primary Agency Owner Credentials</h6>
-            <div class="row g-3 mb-3">
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">Owner Full Name <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.owner_name" name="owner_name" placeholder="e.g. Babar Azam" required>
+            <!-- TAB 2: Commercial & Access -->
+            <div *ngIf="agencyModalTab() === 'commercial'" class="ag-fs-card">
+              <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom">
+                <span class="dp-head-icon is-teal"><i class="ti ti-shield-check fs-18"></i></span>
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Commercial Terms, Verification &amp; Trial Access</h6>
+                  <small class="text-muted">Control platform commission rate, verification badge, and tenant status.</small>
+                </div>
               </div>
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">Owner Login Email <span class="text-danger">*</span></label>
-                <input type="email" class="form-control" [(ngModel)]="newAgencyData.owner_email" name="owner_email" placeholder="owner@agency.com" required>
-              </div>
-              <div class="col-md-4 col-12">
-                <label class="form-label fs-13 fw-semibold">Initial Password <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" [(ngModel)]="newAgencyData.owner_password" name="owner_password" required>
+
+              <div class="ag-sub-panel">
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="ag-label">Platform Commission Rate (%)</label>
+                    <input type="number" min="0" max="100" step="0.25" class="form-control ag-input" [(ngModel)]="newAgencyData.commission_rate" name="ag_comm">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Account Status</label>
+                    <select class="form-select ag-input" [(ngModel)]="newAgencyData.status" name="ag_status">
+                      <option value="active">Active</option>
+                      <option value="pending">Pending</option>
+                      <option value="suspended">Suspended</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4" *ngIf="!isEditAgencyMode()">
+                    <label class="ag-label">Initial Free Trial (Days)</label>
+                    <input type="number" min="1" max="365" class="form-control ag-input" [(ngModel)]="newAgencyData.trial_days" name="ag_trial" [disabled]="newAgencyData.is_permanently_free">
+                  </div>
+                  <div class="col-md-6">
+                    <div class="ag-toggle-row">
+                      <div>
+                        <div class="fw-semibold fs-13 text-dark">Verified Partner Badge</div>
+                        <small class="text-muted">Display verified checkmark on public tour listings.</small>
+                      </div>
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="agVerifiedSwitch" [(ngModel)]="newAgencyData.is_verified" name="ag_verified">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="ag-toggle-row">
+                      <div>
+                        <div class="fw-semibold fs-13 text-dark">Permanently Free Access</div>
+                        <small class="text-muted">Bypass trial expiry and keep workspace unlocked permanently.</small>
+                      </div>
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="agPermFreeSwitch" [(ngModel)]="newAgencyData.is_permanently_free" name="ag_perm_free">
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="text-end pt-3">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createAgencyModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">
-                <i class="ti ti-check me-1"></i> Launch Agency Tenant
+            <!-- TAB 3: Primary Agency Owner Credentials (Create Mode Only) -->
+            <div *ngIf="agencyModalTab() === 'owner' && !isEditAgencyMode()" class="ag-fs-card">
+              <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom">
+                <span class="dp-head-icon is-blue"><i class="ti ti-user-shield fs-18"></i></span>
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Primary Agency Owner Credentials</h6>
+                  <small class="text-muted">Login account that will own and manage this agency workspace.</small>
+                </div>
+              </div>
+
+              <div class="ag-sub-panel">
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="ag-label">Owner Full Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.owner_name" name="owner_name" placeholder="e.g. Babar Azam" required>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Owner Login Email <span class="text-danger">*</span></label>
+                    <input type="email" class="form-control ag-input" [(ngModel)]="newAgencyData.owner_email" name="owner_email" placeholder="owner@agency.com" required>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ag-label">Initial Password <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control ag-input" [(ngModel)]="newAgencyData.owner_password" name="owner_password" required>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Fullscreen Footer -->
+        <div class="ag-fs-footer">
+          <div class="ag-fs-container d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm px-3"
+                      *ngIf="agencyModalTab() !== 'info'"
+                      (click)="agencyModalTab.set(agencyModalTab() === 'owner' ? 'commercial' : 'info')">
+                <i class="ti ti-arrow-left me-1"></i>Previous
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm px-3"
+                      *ngIf="agencyModalTab() === 'info'"
+                      (click)="agencyModalTab.set('commercial')">
+                Next<i class="ti ti-arrow-right ms-1"></i>
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm px-3"
+                      *ngIf="agencyModalTab() === 'commercial' && !isEditAgencyMode()"
+                      (click)="agencyModalTab.set('owner')">
+                Next<i class="ti ti-arrow-right ms-1"></i>
               </button>
             </div>
-          </form>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-secondary" (click)="closeAgencyModal()" [disabled]="savingAgency()">Cancel</button>
+              <button type="submit" class="btn btn-primary px-4" [disabled]="savingAgency()">
+                <span *ngIf="savingAgency()" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!savingAgency()" class="ti ti-device-floppy me-1"></i>
+                {{ isEditAgencyMode() ? 'Save Agency Changes' : 'Launch Agency Tenant' }}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -1306,61 +1844,66 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: GENERATE INVOICE                                   -->
+  <!-- MODAL: GENERATE INVOICE (Tickets-Style Centered Modal)    -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createInvoiceModalOpen()" style="background: rgba(15,23,42,0.55);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-white border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <span class="dp-head-icon is-orange"><i class="ti ti-file-invoice fs-18"></i></span>
-            <h5 class="modal-title fw-bold text-dark mb-0">Generate Billing Invoice</h5>
+  <div class="tkt-backdrop" *ngIf="createInvoiceModalOpen()" (click)="createInvoiceModalOpen.set(false)">
+    <div class="tkt-modal" (click)="$event.stopPropagation()">
+      <div class="tkt-modal-head">
+        <div class="d-flex align-items-center gap-3">
+          <span class="tkt-modal-icon"><i class="ti ti-file-invoice fs-20"></i></span>
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">Generate Billing Invoice</h5>
+            <small class="text-muted">Create a new agency invoice with live tax &amp; discount calculation</small>
           </div>
-          <button type="button" class="btn-close" (click)="createInvoiceModalOpen.set(false)"></button>
         </div>
-        <div class="modal-body p-4">
-          <form (ngSubmit)="submitCreateInvoice()">
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Invoice Title / Description <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" [(ngModel)]="newInvoiceData.title" name="invTitle" placeholder="e.g. Bali Holiday Package — Group Booking (6 Pax)" required>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-4">
-                <label class="form-label fs-12 fw-semibold">Subtotal ($) <span class="text-danger">*</span></label>
-                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.subtotal" name="invSubtotal" required>
+        <button type="button" class="tkt-close-btn" (click)="createInvoiceModalOpen.set(false)" title="Close">
+          <i class="ti ti-x fs-18"></i>
+        </button>
+      </div>
+
+      <form (ngSubmit)="submitCreateInvoice()" class="tkt-modal-form">
+        <div class="tkt-modal-body">
+          <div class="tkt-sub-panel">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="tkt-label">Invoice Title / Description <span class="text-danger">*</span></label>
+                <input type="text" class="form-control tkt-input" [(ngModel)]="newInvoiceData.title" name="invTitle" placeholder="e.g. Bali Holiday Package — Group Booking (6 Pax)" required>
               </div>
-              <div class="col-4">
-                <label class="form-label fs-12 fw-semibold">Tax ($)</label>
-                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.tax_amount" name="invTax">
+              <div class="col-md-4">
+                <label class="tkt-label">Subtotal ($) <span class="text-danger">*</span></label>
+                <input type="number" min="0" step="0.01" class="form-control tkt-input" [(ngModel)]="newInvoiceData.subtotal" name="invSubtotal" required>
               </div>
-              <div class="col-4">
-                <label class="form-label fs-12 fw-semibold">Discount ($)</label>
-                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.discount_amount" name="invDisc">
+              <div class="col-md-4">
+                <label class="tkt-label">Tax ($)</label>
+                <input type="number" min="0" step="0.01" class="form-control tkt-input" [(ngModel)]="newInvoiceData.tax_amount" name="invTax">
               </div>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-12 fw-semibold">Due Date <span class="text-danger">*</span></label>
-                <input type="date" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.due_date" name="invDue" required>
+              <div class="col-md-4">
+                <label class="tkt-label">Discount ($)</label>
+                <input type="number" min="0" step="0.01" class="form-control tkt-input" [(ngModel)]="newInvoiceData.discount_amount" name="invDisc">
               </div>
-              <div class="col-6">
-                <label class="form-label fs-12 fw-semibold">Calculated Grand Total</label>
+              <div class="col-md-6">
+                <label class="tkt-label">Due Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control tkt-input" [(ngModel)]="newInvoiceData.due_date" name="invDue" required>
+              </div>
+              <div class="col-md-6">
+                <label class="tkt-label">Calculated Grand Total</label>
                 <div class="dp-inv-total-box">${{ newInvoiceLiveTotal | number:'1.2-2' }} USD</div>
               </div>
+              <div class="col-12">
+                <label class="tkt-label">Notes / Payment Instructions</label>
+                <textarea rows="3" class="form-control tkt-input" [(ngModel)]="newInvoiceData.notes" name="invNotes" placeholder="Bank transfer details or package notes..."></textarea>
+              </div>
             </div>
-            <div class="mb-3">
-              <label class="form-label fs-12 fw-semibold">Notes / Payment Instructions</label>
-              <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.notes" name="invNotes" placeholder="Bank transfer details or package notes..."></textarea>
-            </div>
-            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-              <button type="button" class="btn btn-light border btn-sm px-3" (click)="createInvoiceModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
-                <i class="ti ti-send me-1"></i>Create Invoice
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+
+        <div class="tkt-modal-foot d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm px-3" (click)="createInvoiceModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
+            <i class="ti ti-send me-1"></i>Create Invoice
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

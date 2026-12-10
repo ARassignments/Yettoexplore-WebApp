@@ -684,3 +684,341 @@
     overflow: visible;
   }
 }
+
+
+/* ── Fullscreen Agency Builder Modal (Matches Tour Builder UI) ── */
+.ag-fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1085;
+  background: #f7f8fa;
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-fs-shell {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ag-fs-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.ag-fs-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(254, 159, 67, 0.14);
+  color: #fe9f43;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ag-fs-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ag-fs-close:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.ag-fs-tabs-wrap {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.ag-fs-container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.ag-fs-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  overflow-x: auto;
+}
+
+.ag-fs-tab-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ag-fs-tab-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.ag-fs-tab-btn.active {
+  background: #fe9f43;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(254, 159, 67, 0.3);
+}
+
+.ag-fs-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ag-fs-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 24px 0 32px;
+}
+
+.ag-fs-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.ag-sub-panel {
+  background: #f9fafb;
+  border: 1px solid #eef0f4;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.ag-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 5px;
+}
+
+.ag-input {
+  border-color: #e2e8f0;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.ag-input:focus {
+  border-color: #fe9f43;
+  box-shadow: 0 0 0 3px rgba(254, 159, 67, 0.15);
+}
+
+.ag-toggle-row {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-fs-footer {
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  padding: 14px 0;
+  flex-shrink: 0;
+}
+
+
+.ag-logo-box {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  border: 1.5px dashed #cbd5e1;
+  background: #ffffff;
+  padding: 4px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ag-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+
+.ag-logo-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ── Tickets-Style Centered Modal (Generate Invoice) ── */
+.tkt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(15, 23, 42, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: tktFade 0.2s ease-out both;
+}
+
+.tkt-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 88vh;
+  background: #f7f8fa;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+  animation: tktSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tkt-modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.tkt-modal-head {
+  background: #ffffff;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.tkt-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(254, 159, 67, 0.14);
+  color: #fe9f43;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tkt-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.tkt-close-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.tkt-modal-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.tkt-sub-panel {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.tkt-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 5px;
+}
+
+.tkt-input {
+  border-color: #e2e8f0;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.tkt-input:focus {
+  border-color: #fe9f43;
+  box-shadow: 0 0 0 3px rgba(254, 159, 67, 0.15);
+}
+
+.tkt-modal-foot {
+  padding: 14px 22px;
+  border-top: 1px solid #e5e7eb;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+@keyframes tktFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tktSlideIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

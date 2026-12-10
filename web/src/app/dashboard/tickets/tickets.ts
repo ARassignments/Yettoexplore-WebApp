@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PlatformAdminService } from '../../services/platform-admin.service';
 import { SweetAlertService } from '../../services/sweetalert.service';
+import { TablePaginationComponent } from '../shared/table-pagination/table-pagination.component';
 
 @Component({
   selector: 'app-dashboard-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TablePaginationComponent],
   templateUrl: './tickets.html',
   styleUrl: './tickets.css',
 })
@@ -16,11 +17,13 @@ export class DashboardTicketsComponent implements OnInit {
   tickets = signal<any[]>([]);
   stats = signal<any>({ total: 0, open: 0, in_progress: 0, resolved: 0, closed: 0, urgent_open: 0 });
 
-  statusFilter = 'all';
-  priorityFilter = 'all';
-  searchQuery = '';
+  statusFilter = signal<string>('all');
+  priorityFilter = signal<string>('all');
+  searchQuery = signal<string>('');
+  currentPage = signal<number>(1);
+  pageSize = signal<number>(10);
 
-  // Active Ticket Drawer / Detail
+  // Active Ticket Modal
   selectedTicket = signal<any | null>(null);
   loadingDetail = signal<boolean>(false);
   replyMessage = '';
@@ -46,18 +49,29 @@ export class DashboardTicketsComponent implements OnInit {
     this.loadTickets();
   }
 
+  get paginatedTickets(): any[] {
+    const list = this.tickets();
+    const size = this.pageSize();
+    if (size <= 0) return list;
+    const maxPage = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.min(this.currentPage(), maxPage);
+    const start = (page - 1) * size;
+    return list.slice(start, start + size);
+  }
+
   loadTickets(): void {
     this.loading.set(true);
     this.platformApi
       .getAdminTickets({
-        status: this.statusFilter,
-        priority: this.priorityFilter,
-        search: this.searchQuery,
+        status: this.statusFilter(),
+        priority: this.priorityFilter(),
+        search: this.searchQuery(),
       })
       .subscribe({
         next: res => {
           this.tickets.set(res?.data || []);
           if (res?.stats) this.stats.set(res.stats);
+          this.currentPage.set(1);
           this.loading.set(false);
         },
         error: () => {
@@ -65,6 +79,16 @@ export class DashboardTicketsComponent implements OnInit {
           this.swal.error('Failed to load support tickets.');
         },
       });
+  }
+
+  setStatusFilter(val: string): void {
+    this.statusFilter.set(val);
+    this.loadTickets();
+  }
+
+  setPriorityFilter(val: string): void {
+    this.priorityFilter.set(val);
+    this.loadTickets();
   }
 
   openTicket(ticket: any): void {

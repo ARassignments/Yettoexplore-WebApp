@@ -558,4 +558,14 @@ export class AdminService {
   clearSystemCache(): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/cache/clear`, {});
   }
+
+  getTruncatableTables(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/tables`);
+  }
+
+  truncateTables(tables: string[]): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/tables/truncate`, { tables }).pipe(
+      tap(() => this.clearCache())
+    );
+  }
 }

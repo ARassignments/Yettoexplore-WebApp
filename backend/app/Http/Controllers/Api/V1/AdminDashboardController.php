@@ -22,8 +22,10 @@ class AdminDashboardController extends Controller
     /**
      * Get Platform-Wide KPI Analytics for Super Admin.
      */
-    public function stats(): JsonResponse
+    public function stats(Request $request): JsonResponse
     {
+        $currentUserId = $request->user()?->id;
+
         // Single-pass SQL aggregates (replaces 10+ separate COUNT/SUM round-trips)
         $bookingAgg = Booking::withoutGlobalScopes()
             ->selectRaw("
@@ -43,6 +45,7 @@ class AdminDashboardController extends Controller
             ->first();
 
         $userAgg = User::query()
+            ->when($currentUserId, fn ($q) => $q->where('id', '!=', $currentUserId))
             ->selectRaw("COUNT(*) as total_users, SUM(CASE WHEN role = 'agency_owner' THEN 1 ELSE 0 END) as total_agency_owners")
             ->first();
 
@@ -89,6 +92,7 @@ class AdminDashboardController extends Controller
             ->get();
 
         $recentUsers = User::with('agency:id,name')
+            ->when($currentUserId, fn ($q) => $q->where('id', '!=', $currentUserId))
             ->latest()
             ->limit(6)
             ->get();
@@ -150,6 +154,8 @@ class AdminDashboardController extends Controller
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'trial_days' => 'nullable|integer|min:1|max:365',
             'is_permanently_free' => 'nullable|boolean',
+            'logo' => 'nullable|string|max:500',
+            'logo_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'owner_name' => 'required|string|max:255',
             'owner_email' => 'required|email|max:255|unique:users,email',
             'owner_password' => 'required|string|min:6',
@@ -157,10 +163,23 @@ class AdminDashboardController extends Controller
 
         $trialDays = (int) ($validated['trial_days'] ?? 14);
         $isFree = $request->boolean('is_permanently_free', false);
+        $logoUrl = !empty($validated['logo']) ? trim($validated['logo']) : null;
+        if ($request->hasFile('logo_file')) {
+            $file = $request->file('logo_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $filename = 'agency_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $ext;
+            $targetDir = public_path('uploads/agencies');
+            if (!is_dir($targetDir)) {
+                @mkdir($targetDir, 0755, true);
+            }
+            $file->move($targetDir, $filename);
+            $logoUrl = url('uploads/agencies/' . $filename);
+        }
 
         $agency = Agency::create([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']) . '-' . Str::random(4),
+            'logo' => $logoUrl,
             'email' => strtolower(trim($validated['email'])),
             'phone' => $validated['phone'] ?: '+92 300 0000000',
             'city' => $validated['city'] ?: 'Islamabad',
@@ -353,21 +372,57 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Toggle Agency Verification or Update Status.
+     * Update Agency Profile, Verification, Commission or Status (Super Admin only).
      */
     public function updateAgency(Request $request, int $id): JsonResponse
     {
         $agency = Agency::findOrFail($id);
 
         $validated = $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|max:255|unique:agencies,email,' . $agency->id,
+            'phone' => 'sometimes|nullable|string|max:40',
+            'city' => 'sometimes|nullable|string|max:100',
+            'country_region' => 'sometimes|nullable|string|max:100',
+            'address' => 'sometimes|nullable|string|max:255',
+            'currency' => 'sometimes|nullable|string|max:10',
+            'license_number' => 'sometimes|nullable|string|max:100',
             'is_verified' => 'sometimes|boolean',
+            'is_permanently_free' => 'sometimes|boolean',
             'status' => 'sometimes|in:active,pending,suspended',
             'commission_rate' => 'sometimes|numeric|min:0|max:100',
-            'country_region' => 'sometimes|nullable|string|max:100',
-            'currency' => 'sometimes|nullable|string|max:10',
+            'logo' => 'sometimes|nullable|string|max:500',
+            'remove_logo' => 'sometimes|boolean',
+            'logo_file' => 'sometimes|nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+        if (isset($validated['email'])) {
+            $validated['email'] = strtolower(trim($validated['email']));
+        }
+        if (isset($validated['name'])) {
+            $validated['name'] = trim($validated['name']);
+        }
+
+        unset($validated['logo_file'], $validated['remove_logo']);
         $agency->fill($validated);
+
+        if ($request->boolean('remove_logo')) {
+            $agency->logo = null;
+        } elseif ($request->hasFile('logo_file')) {
+            $file = $request->file('logo_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $filename = 'agency_' . $agency->id . '_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $ext;
+            $targetDir = public_path('uploads/agencies');
+            if (!is_dir($targetDir)) {
+                @mkdir($targetDir, 0755, true);
+            }
+            $file->move($targetDir, $filename);
+            $agency->logo = url('uploads/agencies/' . $filename);
+        }
+
+        if ($request->has('is_permanently_free') && $request->boolean('is_permanently_free')) {
+            $agency->trial_status = 'none';
+        }
         $agency->save();
 
         return response()->json([
@@ -457,11 +512,14 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Get All Users across platform.
+     * Get All Users across platform (excluding currently authenticated user).
      */
-    public function users(): JsonResponse
+    public function users(Request $request): JsonResponse
     {
+        $currentUserId = $request->user()?->id;
+
         $users = User::with('agency:id,name')
+            ->when($currentUserId, fn ($q) => $q->where('id', '!=', $currentUserId))
             ->latest()
             ->get();
 

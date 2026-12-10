@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { AdminService, DashboardTab, InventorySubTab } from '../../services/admin.service';
 import { AuthService } from '../../services/auth.service';
 import { SweetAlertService } from '../../services/sweetalert.service';
+import { MaintenanceState, PlatformAdminService } from '../../services/platform-admin.service';
 import { TablePaginationComponent } from '../shared/table-pagination/table-pagination.component';
 
 @Component({
@@ -25,7 +26,7 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   private mapInitTimer: any = null;
   private salesChartTimer: any = null;
   private bookingsChartTimer: any = null;
-  private viewReady = false;
+  private viewReady = signal<boolean>(false);
 
   private readonly COUNTRY_ISO_MAP: Record<string, string> = {
     pakistan: 'PK',
@@ -113,6 +114,14 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
 
   // Modals visibility signals
   createAgencyModalOpen = signal<boolean>(false);
+  isEditAgencyMode = signal<boolean>(false);
+  editingAgencyId = signal<number | null>(null);
+  agencyModalTab = signal<'info' | 'commercial' | 'owner'>('info');
+  savingAgency = signal<boolean>(false);
+  agencyFormError = signal<string>('');
+  agencyLogoPreview = signal<string>('');
+  agencyLogoFile: File | null = null;
+  removeAgencyLogoFlag = false;
   extendTrialModalOpen = signal<boolean>(false);
   deleteAgencyTarget = signal<any | null>(null);
   deletingAgency = signal<boolean>(false);
@@ -123,6 +132,28 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   invoiceFilterStatus = signal<'all' | 'paid' | 'unpaid'>('all');
   invoicePage = signal<number>(1);
   invoicePageSize = signal<number>(10);
+
+  agencyStatusFilter = signal<'all' | 'active' | 'suspended'>('all');
+  agencyPage = signal<number>(1);
+  agencyPageSize = signal<number>(10);
+
+  userStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  userPage = signal<number>(1);
+  userPageSize = signal<number>(10);
+
+  bookingPage = signal<number>(1);
+  bookingPageSize = signal<number>(10);
+
+  // Super Admin Platform Overview signals
+  saMaintenance = signal<MaintenanceState | null>(null);
+  saTicketStats = signal<{ total: number; open: number; in_progress: number; resolved: number; urgent_open: number }>({
+    total: 0,
+    open: 0,
+    in_progress: 0,
+    resolved: 0,
+    urgent_open: 0,
+  });
+  saRecentTickets = signal<any[]>([]);
 
   // Success / Notice toast
   toastMessage = signal<string>('');
@@ -462,13 +493,19 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
     };
   });
 
-  // Super Admin: Create Agency Form
+  // Super Admin: Create / Edit Agency Form
   newAgencyData = {
     name: '',
     email: '',
     city: 'Islamabad',
+    country_region: 'Pakistan',
+    address: '',
+    currency: 'USD',
     phone: '',
     license_number: '',
+    commission_rate: 3,
+    status: 'active' as 'active' | 'pending' | 'suspended',
+    is_verified: true,
     trial_days: 14,
     is_permanently_free: false,
     owner_name: '',
@@ -518,38 +555,44 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     public adminService: AdminService,
     public auth: AuthService,
-    private swal: SweetAlertService
+    private swal: SweetAlertService,
+    private platformApi: PlatformAdminService
   ) {
     effect(() => {
-      // Re-render vector map whenever country data or active tab changes
+      // Re-render vector map whenever country data, viewReady, or active tab changes
       this.salesByCountryData();
       const tab = this.activeTab();
-      if (this.viewReady && tab === 'overview') {
+      if (this.viewReady() && tab === 'overview') {
         this.scheduleVectorMapRender();
       }
     });
 
     effect(() => {
-      // Re-render ApexCharts Sales Analytics whenever year or bookings data changes
+      // Re-render ApexCharts Sales Analytics whenever year, bookings, or viewReady changes
       this.salesAnalyticsData();
       const tab = this.activeTab();
-      if (this.viewReady && tab === 'overview') {
+      if (this.viewReady() && tab === 'overview') {
         this.scheduleSalesChartRender();
       }
     });
 
     effect(() => {
-      // Re-render ApexCharts Bookings & Revenue stacked bar chart whenever range or bookings change
+      // Re-render ApexCharts Bookings & Revenue stacked bar chart whenever range, bookings, or viewReady changes
       this.analyticsBars();
       const tab = this.activeTab();
-      if (this.viewReady && tab === 'overview') {
+      if (this.viewReady() && tab === 'overview') {
         this.scheduleBookingsChartRender();
       }
     });
   }
 
   ngAfterViewInit(): void {
-    this.viewReady = true;
+    this.viewReady.set(true);
+    this.refreshOverviewCharts();
+  }
+
+  private refreshOverviewCharts(): void {
+    if (this.activeTab() !== 'overview') return;
     this.scheduleVectorMapRender();
     this.scheduleSalesChartRender();
     this.scheduleBookingsChartRender();
@@ -905,13 +948,27 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
       forkJoin([
         this.adminService.getOverview(force),
         this.adminService.getAgencies(force),
-        this.adminService.getTours(force),
-        this.adminService.getBookings(undefined, force),
         this.adminService.getUsers(force),
-        this.adminService.getDestinations(force),
       ]).subscribe({
-        next: () => this.loading.set(false),
+        next: () => {
+          this.loading.set(false);
+        },
         error: () => this.loading.set(false),
+      });
+
+      this.platformApi.getMaintenance().subscribe({
+        next: res => {
+          if (res?.data) this.saMaintenance.set(res.data);
+        },
+        error: () => {},
+      });
+
+      this.platformApi.getAdminTickets().subscribe({
+        next: res => {
+          if (res?.stats) this.saTicketStats.set(res.stats);
+          if (Array.isArray(res?.data)) this.saRecentTickets.set(res.data.slice(0, 5));
+        },
+        error: () => {},
       });
       return;
     }
@@ -925,7 +982,10 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
       this.adminService.getDestinations(force),
       this.adminService.getInvoices(force),
     ]).subscribe({
-      next: () => this.loading.set(false),
+      next: () => {
+        this.loading.set(false);
+        this.refreshOverviewCharts();
+      },
       error: () => this.loading.set(false),
     });
   }
@@ -957,23 +1017,176 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   }
 
   openCreateAgencyModal(): void {
+    this.isEditAgencyMode.set(false);
+    this.editingAgencyId.set(null);
+    this.agencyModalTab.set('info');
+    this.agencyFormError.set('');
+    this.newAgencyData = {
+      name: '',
+      email: '',
+      city: 'Islamabad',
+      country_region: 'Pakistan',
+      address: '',
+      currency: 'USD',
+      phone: '',
+      license_number: '',
+      commission_rate: 3,
+      status: 'active',
+      is_verified: true,
+      trial_days: 14,
+      is_permanently_free: false,
+      owner_name: '',
+      owner_email: '',
+      owner_password: 'password123',
+    };
+    this.agencyLogoPreview.set('');
+    this.agencyLogoFile = null;
+    this.removeAgencyLogoFlag = false;
     this.createAgencyModalOpen.set(true);
+    document.body.style.overflow = 'hidden';
+  }
+
+  openEditAgencyModal(agency: any): void {
+    this.isEditAgencyMode.set(true);
+    this.editingAgencyId.set(agency.id);
+    this.agencyModalTab.set('info');
+    this.agencyFormError.set('');
+    this.newAgencyData = {
+      name: agency.name || '',
+      email: agency.email || '',
+      city: agency.city || '',
+      country_region: agency.country_region || 'Pakistan',
+      address: agency.address || '',
+      currency: agency.currency || 'USD',
+      phone: agency.phone || '',
+      license_number: agency.license_number || '',
+      commission_rate: Number(agency.commission_rate ?? 3),
+      status: agency.status || 'active',
+      is_verified: !!agency.is_verified,
+      trial_days: 14,
+      is_permanently_free: !!agency.is_permanently_free,
+      owner_name: '',
+      owner_email: '',
+      owner_password: '',
+    };
+    this.agencyLogoPreview.set(agency.logo || '');
+    this.agencyLogoFile = null;
+    this.removeAgencyLogoFlag = false;
+    this.createAgencyModalOpen.set(true);
+    document.body.style.overflow = 'hidden';
+  }
+
+  onAgencyLogoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.swal.warning('Agency logo must be under 2 MB.');
+      input.value = '';
+      return;
+    }
+    this.agencyLogoFile = file;
+    this.removeAgencyLogoFlag = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.agencyLogoPreview.set(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeAgencyLogo(): void {
+    this.agencyLogoFile = null;
+    this.removeAgencyLogoFlag = true;
+    this.agencyLogoPreview.set('');
+  }
+
+  closeAgencyModal(): void {
+    this.createAgencyModalOpen.set(false);
+    this.agencyFormError.set('');
+    document.body.style.overflow = '';
   }
 
   submitCreateAgency(): void {
-    if (!this.newAgencyData.name || !this.newAgencyData.owner_email) {
-      this.showToast('Please fill all required agency and owner fields.');
+    if (!this.newAgencyData.name.trim() || !this.newAgencyData.email.trim()) {
+      this.agencyFormError.set('Agency Name and Contact Email are required.');
+      this.agencyModalTab.set('info');
       return;
     }
 
-    this.adminService.createAgency(this.newAgencyData).subscribe({
+    if (!this.isEditAgencyMode() && (!this.newAgencyData.owner_name.trim() || !this.newAgencyData.owner_email.trim())) {
+      this.agencyFormError.set('Please fill Primary Agency Owner Name and Login Email.');
+      this.agencyModalTab.set('owner');
+      return;
+    }
+
+    this.savingAgency.set(true);
+    this.agencyFormError.set('');
+
+    if (this.isEditAgencyMode() && this.editingAgencyId()) {
+      const fd = new FormData();
+      fd.append('name', this.newAgencyData.name.trim());
+      fd.append('email', this.newAgencyData.email.trim());
+      fd.append('phone', this.newAgencyData.phone.trim());
+      fd.append('city', this.newAgencyData.city.trim());
+      fd.append('country_region', this.newAgencyData.country_region.trim());
+      fd.append('address', this.newAgencyData.address.trim());
+      fd.append('currency', this.newAgencyData.currency.trim() || 'USD');
+      fd.append('license_number', this.newAgencyData.license_number.trim());
+      fd.append('commission_rate', String(Number(this.newAgencyData.commission_rate) || 0));
+      fd.append('status', this.newAgencyData.status);
+      fd.append('is_verified', this.newAgencyData.is_verified ? '1' : '0');
+      fd.append('is_permanently_free', this.newAgencyData.is_permanently_free ? '1' : '0');
+      if (this.removeAgencyLogoFlag) {
+        fd.append('remove_logo', '1');
+      } else if (this.agencyLogoFile) {
+        fd.append('logo_file', this.agencyLogoFile);
+      }
+      this.adminService.updateAgency(this.editingAgencyId()!, fd).subscribe({
+        next: res => {
+          this.savingAgency.set(false);
+          this.closeAgencyModal();
+          this.showToast(res.message || 'Agency updated successfully!');
+          this.adminService.getAgencies(true).subscribe();
+        },
+        error: err => {
+          this.savingAgency.set(false);
+          this.agencyFormError.set(err.error?.message || 'Failed to update agency.');
+        },
+      });
+      return;
+    }
+
+    const createFd = new FormData();
+    createFd.append('name', this.newAgencyData.name.trim());
+    createFd.append('email', this.newAgencyData.email.trim());
+    createFd.append('phone', this.newAgencyData.phone.trim());
+    createFd.append('city', this.newAgencyData.city.trim());
+    createFd.append('country_region', this.newAgencyData.country_region.trim());
+    createFd.append('address', this.newAgencyData.address.trim());
+    createFd.append('currency', this.newAgencyData.currency.trim() || 'USD');
+    createFd.append('license_number', this.newAgencyData.license_number.trim());
+    createFd.append('commission_rate', String(Number(this.newAgencyData.commission_rate) || 3));
+    createFd.append('trial_days', String(Number(this.newAgencyData.trial_days) || 14));
+    createFd.append('is_permanently_free', this.newAgencyData.is_permanently_free ? '1' : '0');
+    createFd.append('owner_name', this.newAgencyData.owner_name.trim());
+    createFd.append('owner_email', this.newAgencyData.owner_email.trim());
+    createFd.append('owner_password', this.newAgencyData.owner_password);
+    if (this.agencyLogoFile) {
+      createFd.append('logo_file', this.agencyLogoFile);
+    }
+
+    this.adminService.createAgency(createFd).subscribe({
       next: res => {
+        this.savingAgency.set(false);
+        this.closeAgencyModal();
         this.showToast(res.message || 'New agency onboarded successfully!');
-        this.createAgencyModalOpen.set(false);
-        this.adminService.getAgencies().subscribe();
+        this.adminService.getAgencies(true).subscribe();
       },
       error: err => {
-        this.showToast(err.error?.message || 'Failed to create agency.');
+        this.savingAgency.set(false);
+        this.agencyFormError.set(err.error?.message || 'Failed to create agency.');
       },
     });
   }
@@ -1136,15 +1349,29 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
 
   // Filtered lists
   get filteredAgencies(): any[] {
-    const q = this.agencySearch().toLowerCase();
-    const list = this.adminService.agencies();
+    const q = this.agencySearch().trim().toLowerCase();
+    const st = this.agencyStatusFilter();
+    let list = this.adminService.agencies() || [];
+    if (st !== 'all') {
+      list = list.filter(a => (a.status || 'active').toLowerCase() === st);
+    }
     if (!q) return list;
     return list.filter(
       a =>
-        a.name.toLowerCase().includes(q) ||
+        (a.name && a.name.toLowerCase().includes(q)) ||
         (a.city && a.city.toLowerCase().includes(q)) ||
         (a.email && a.email.toLowerCase().includes(q))
     );
+  }
+
+  get paginatedAgencies(): any[] {
+    const list = this.filteredAgencies;
+    const size = this.agencyPageSize();
+    if (size <= 0) return list;
+    const maxPage = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.min(this.agencyPage(), maxPage);
+    const start = (page - 1) * size;
+    return list.slice(start, start + size);
   }
 
   get filteredTours(): any[] {
@@ -1160,21 +1387,31 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get filteredBookings(): any[] {
-    const q = this.bookingSearch().toLowerCase();
-    let list = this.adminService.bookings();
+    const q = this.bookingSearch().trim().toLowerCase();
+    let list = this.adminService.bookings() || [];
 
     const filterStatus = this.bookingFilterStatus();
     if (filterStatus !== 'all') {
-      list = list.filter(b => b.status === filterStatus);
+      list = list.filter(b => (b.status || '').toLowerCase() === filterStatus);
     }
     if (!q) return list;
     return list.filter(
       b =>
-        b.booking_number.toLowerCase().includes(q) ||
+        (b.booking_number && b.booking_number.toLowerCase().includes(q)) ||
         (b.user?.name && b.user.name.toLowerCase().includes(q)) ||
         (b.tour?.title && b.tour.title.toLowerCase().includes(q)) ||
         (b.agency?.name && b.agency.name.toLowerCase().includes(q))
     );
+  }
+
+  get paginatedBookings(): any[] {
+    const list = this.filteredBookings;
+    const size = this.bookingPageSize();
+    if (size <= 0) return list;
+    const maxPage = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.min(this.bookingPage(), maxPage);
+    const start = (page - 1) * size;
+    return list.slice(start, start + size);
   }
 
   get filteredInvoices(): any[] {
@@ -1259,14 +1496,29 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get filteredUsers(): any[] {
-    const q = this.userSearch().toLowerCase();
-    const list = this.adminService.users();
+    const q = this.userSearch().trim().toLowerCase();
+    const st = this.userStatusFilter();
+    const myId = this.auth.currentUser()?.id;
+    let list = (this.adminService.users() || []).filter(u => !myId || u.id !== myId);
+    if (st === 'active') list = list.filter(u => !!u.is_active);
+    if (st === 'inactive') list = list.filter(u => !u.is_active);
     if (!q) return list;
     return list.filter(
       u =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        u.role.toLowerCase().includes(q)
+        (u.name && u.name.toLowerCase().includes(q)) ||
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        (u.role && u.role.toLowerCase().includes(q)) ||
+        (u.agency?.name && u.agency.name.toLowerCase().includes(q))
     );
+  }
+
+  get paginatedUsers(): any[] {
+    const list = this.filteredUsers;
+    const size = this.userPageSize();
+    if (size <= 0) return list;
+    const maxPage = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.min(this.userPage(), maxPage);
+    const start = (page - 1) * size;
+    return list.slice(start, start + size);
   }
 }

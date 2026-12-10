@@ -10,6 +10,7 @@ import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { AdminService, DashboardTab, InventorySubTab } from '../../services/admin.service';
+import { SweetAlertService } from '../../services/sweetalert.service';
 
 @Component({
   selector: 'app-dashboard-layout',
@@ -27,8 +28,9 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   selectedWorkspace: 'Dashboard' | 'CMS' = 'Dashboard';
   private routerSub!: Subscription;
 
-  // Database Migrations Manager (Super Admin cPanel Helper)
+  // Database Migrations & Truncate Manager (Super Admin cPanel Helper)
   migrationsModalOpen = signal<boolean>(false);
+  dbModalTab = signal<'migrations' | 'truncate'>('migrations');
   migrationsLoading = signal<boolean>(false);
   migrationsRunning = signal<boolean>(false);
   cacheClearing = signal<boolean>(false);
@@ -37,12 +39,99 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   migrationAlert = signal<string>('');
   migrationAlertType = signal<'success' | 'danger' | 'info'>('info');
 
+  // Truncate Tables State
+  tablesLoading = signal<boolean>(false);
+  tablesTruncating = signal<boolean>(false);
+  truncatableTables = signal<any[]>([]);
+  selectedTables = signal<string[]>([]);
+
   openMigrationsModal(): void {
     if (!this.auth.isSuperAdmin()) return;
     this.migrationsModalOpen.set(true);
+    this.dbModalTab.set('migrations');
     this.migrationAlert.set('');
     this.migrationOutput.set('');
+    this.selectedTables.set([]);
     this.loadMigrationStatus();
+    this.loadTruncatableTables();
+  }
+
+  switchDbModalTab(tab: 'migrations' | 'truncate'): void {
+    this.dbModalTab.set(tab);
+    this.migrationAlert.set('');
+    if (tab === 'truncate' && this.truncatableTables().length === 0) {
+      this.loadTruncatableTables();
+    }
+  }
+
+  loadTruncatableTables(): void {
+    this.tablesLoading.set(true);
+    this.adminService.getTruncatableTables().subscribe({
+      next: res => {
+        if (res?.success && Array.isArray(res.data)) {
+          this.truncatableTables.set(res.data);
+        }
+        this.tablesLoading.set(false);
+      },
+      error: err => {
+        this.tablesLoading.set(false);
+        this.migrationAlertType.set('danger');
+        this.migrationAlert.set(err?.error?.message || 'Could not load database tables.');
+      },
+    });
+  }
+
+  isTableSelected(table: string): boolean {
+    return this.selectedTables().includes(table);
+  }
+
+  toggleTableSelection(table: string): void {
+    const curr = this.selectedTables();
+    if (curr.includes(table)) {
+      this.selectedTables.set(curr.filter(t => t !== table));
+    } else {
+      this.selectedTables.set([...curr, table]);
+    }
+  }
+
+  selectAllTables(): void {
+    this.selectedTables.set(this.truncatableTables().map(t => t.table));
+  }
+
+  clearSelectedTables(): void {
+    this.selectedTables.set([]);
+  }
+
+  async executeTruncateSelected(): Promise<void> {
+    const tables = this.selectedTables();
+    if (!tables.length || this.tablesTruncating()) return;
+
+    const ok = await this.swal.confirmDelete(
+      `This will permanently empty the selected table(s): ${tables.join(', ')} (along with any dependent child rows). This cannot be undone.`,
+      `Truncate ${tables.length} Table(s)?`,
+      { confirmButtonText: 'Yes, Truncate Tables' }
+    );
+    if (!ok) return;
+
+    this.tablesTruncating.set(true);
+    this.migrationAlert.set('');
+    this.adminService.truncateTables(tables).subscribe({
+      next: res => {
+        this.tablesTruncating.set(false);
+        this.selectedTables.set([]);
+        if (Array.isArray(res?.data)) {
+          this.truncatableTables.set(res.data);
+        }
+        this.migrationAlertType.set('success');
+        this.migrationAlert.set(res?.message || 'Selected tables truncated successfully.');
+        this.swal.success(res?.message || 'Tables truncated.');
+      },
+      error: err => {
+        this.tablesTruncating.set(false);
+        this.migrationAlertType.set('danger');
+        this.migrationAlert.set(err?.error?.message || 'Failed to truncate selected tables.');
+      },
+    });
   }
 
   closeMigrationsModal(): void {
@@ -275,7 +364,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     private dropdownInit: DropdownInitService,
     public preloader: PreloaderService,
     public auth: AuthService,
-    public adminService: AdminService
+    public adminService: AdminService,
+    private swal: SweetAlertService
   ) { }
 
   logout(): void {
