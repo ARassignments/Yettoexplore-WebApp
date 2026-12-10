@@ -19,6 +19,7 @@ class Booking extends Model
         'agency_id',
         'tour_id',
         'batch_id',
+        'selected_option',
         'travel_date',
         'adults_count',
         'children_count',
@@ -38,6 +39,7 @@ class Booking extends Model
     {
         return [
             'travel_date' => 'date',
+            'selected_option' => 'array',
             'adults_count' => 'integer',
             'children_count' => 'integer',
             'subtotal' => 'decimal:2',

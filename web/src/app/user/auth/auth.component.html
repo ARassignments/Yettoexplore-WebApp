@@ -145,18 +145,6 @@
             </a>
           </div>
 
-          <!-- Auth Mode Switcher Segmented Tabs (Shown on Login & Register) -->
-          <div *ngIf="!isForgotMode" class="auth-tab-switcher mb-4">
-            <button type="button" class="auth-tab-btn" [class.active]="isLoginMode" (click)="setAuthMode('login')">
-              <i class="hgi hgi-stroke hgi-rounded hgi-login-01 me-2"></i>
-              <span>Sign In</span>
-            </button>
-            <button type="button" class="auth-tab-btn" [class.active]="isRegisterMode" (click)="setAuthMode('register')">
-              <i class="hgi hgi-stroke hgi-rounded hgi-user-add-01 me-2"></i>
-              <span>Create Account</span>
-            </button>
-          </div>
-
           <!-- Back button if in Forgot Password Mode -->
           <div *ngIf="isForgotMode" class="mb-3">
             <button type="button" class="btn btn-link text-decoration-none text-muted p-0 fs-13 d-inline-flex align-items-center" (click)="setAuthMode('login')">
@@ -168,13 +156,11 @@
           <div class="mb-4">
             <h2 class="auth-title mb-1">
               <ng-container *ngIf="isLoginMode">Welcome back to Yettoexplore</ng-container>
-              <ng-container *ngIf="isRegisterMode">Join Yettoexplore</ng-container>
               <ng-container *ngIf="isForgotMode">Reset your password</ng-container>
             </h2>
             <p class="text-muted fs-14 mb-0">
-              <ng-container *ngIf="isLoginMode">Enter your credentials to access your itineraries and bookings.</ng-container>
-              <ng-container *ngIf="isRegisterMode">Create an account to book unique tours or manage your travel agency.</ng-container>
-              <ng-container *ngIf="isForgotMode">Enter your registered email address and we'll send a password reset link.</ng-container>
+              <ng-container *ngIf="isLoginMode">Sign in with your Super Admin or Agency Owner credentials to access the dashboard.</ng-container>
+              <ng-container *ngIf="isForgotMode">Enter your registered email address to verify and reset your password.</ng-container>
             </p>
           </div>
 
@@ -199,7 +185,7 @@
                 <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
                 <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
               </svg>
-              <span>{{ isLoginMode ? 'Continue with Google' : 'Sign up with Google' }}</span>
+              <span>Continue with Google</span>
             </button>
 
             <!-- Divider -->
@@ -208,44 +194,26 @@
             </div>
           </div>
 
-          <!-- 1-Click Fast Multi-Role Demo Login Bar -->
+          <!-- 1-Click Fast Role Demo Login Bar (Strictly 2 Roles: Super Admin & Agency Owner) -->
           <div *ngIf="isLoginMode" class="demo-credentials-box mb-4 p-3 rounded-4 border bg-light shadow-sm">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="fs-11 fw-bold text-uppercase text-dark letter-spacing-1 d-flex align-items-center gap-1">
-                <i class="hgi hgi-stroke hgi-rounded hgi-flash text-warning fs-14"></i> 1-Click Instant Role Login
+                <i class="hgi hgi-stroke hgi-rounded hgi-flash text-warning fs-14"></i> 1-Click Instant Login
               </span>
-              <span class="badge bg-primary-transparent text-primary border-0 fs-10 px-2 py-1 fw-bold">Instant Access</span>
+              <span class="badge bg-primary-transparent text-primary border-0 fs-10 px-2 py-1 fw-bold">2 Roles Only</span>
             </div>
             
             <div class="d-flex flex-wrap gap-2">
               <!-- Super Admin -->
-              <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fs-12 d-flex align-items-center gap-1 flex-grow-1"
+              <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fs-12 d-flex align-items-center justify-content-center gap-1 flex-grow-1"
                       (click)="quickLogin('super_admin')" [disabled]="isLoading">
                 <i class="hgi hgi-stroke hgi-rounded hgi-shield-check text-warning"></i> Super Admin
               </button>
 
               <!-- Agency Owner -->
-              <button type="button" class="btn btn-sm togo-btn-primary rounded-pill px-3 fs-12 d-flex align-items-center gap-1 flex-grow-1 text-white"
+              <button type="button" class="btn btn-sm togo-btn-primary rounded-pill px-3 fs-12 d-flex align-items-center justify-content-center gap-1 flex-grow-1 text-white"
                       (click)="quickLogin('agency_owner')" [disabled]="isLoading">
                 <i class="hgi hgi-stroke hgi-rounded hgi-briefcase-02"></i> Agency Owner
-              </button>
-
-              <!-- Agency Agent -->
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fs-12 d-flex align-items-center gap-1 flex-grow-1"
-                      (click)="quickLogin('agency_agent')" [disabled]="isLoading">
-                <i class="hgi hgi-stroke hgi-rounded hgi-user-id"></i> Agent
-              </button>
-
-              <!-- Tour Guide -->
-              <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fs-12 d-flex align-items-center gap-1 flex-grow-1"
-                      (click)="quickLogin('tour_guide')" [disabled]="isLoading">
-                <i class="hgi hgi-stroke hgi-rounded hgi-compass-01"></i> Tour Guide
-              </button>
-
-              <!-- Traveler -->
-              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fs-12 d-flex align-items-center gap-1 flex-grow-1"
-                      (click)="quickLogin('customer')" [disabled]="isLoading">
-                <i class="hgi hgi-stroke hgi-rounded hgi-user text-primary"></i> Traveler (Public)
               </button>
             </div>
           </div>
@@ -287,124 +255,65 @@
             </form>
           </div>
 
-          <!-- ─── FORM 2: REGISTER ─── -->
-          <div *ngIf="isRegisterMode" class="togo-contact-form">
-            <form (ngSubmit)="onRegister()">
-              
-              <!-- Traveler Account Banner (Customer Only Registration) -->
-              <div class="p-3 mb-3 rounded-3 bg-light border d-flex align-items-center">
-                <div class="rounded-circle bg-primary-subtle text-primary p-2 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                  <i class="hgi hgi-stroke hgi-rounded hgi-compass-01 fs-20"></i>
-                </div>
-                <div>
-                  <span class="badge bg-primary text-white mb-1">Traveler Account</span>
-                  <div class="fs-12 text-muted">Register to book verified tours, hotels, and get digital boarding passes.</div>
-                </div>
-              </div>
-
-              <div class="mb-3">
+          <!-- ─── FORM 2: FORGOT & RESET PASSWORD ─── -->
+          <div *ngIf="isForgotMode" class="togo-contact-form">
+            <form *ngIf="!isForgotSuccess" (ngSubmit)="onForgotPassword()">
+              <div class="mb-4">
                 <label class="form-label-custom">
-                  <i class="hgi hgi-stroke hgi-rounded hgi-user me-1 text-primary"></i>
-                  Full Name <span class="text-danger">*</span>
+                  <i class="hgi hgi-stroke hgi-rounded hgi-mail-01 me-1 text-primary"></i> Registered Email Address <span class="text-danger">*</span>
                 </label>
                 <div class="togo-contact-input">
-                  <input type="text" placeholder="e.g. Sarah Khan" [(ngModel)]="registerData.name" name="name" required>
+                  <input type="email" placeholder="name@example.com" [(ngModel)]="forgotEmail" name="forgotEmail" required autocomplete="email">
+                </div>
+                <small class="text-muted fs-12 mt-1 d-block">We will dispatch a 6-digit verification code valid for 15 minutes.</small>
+              </div>
+
+              <button class="togo-btn-primary w-100 py-3 text-center d-flex align-items-center justify-content-center fs-15 fw-bold shadow-sm mb-3" type="submit" [disabled]="isLoading">
+                <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+                <i *ngIf="!isLoading" class="hgi hgi-stroke hgi-rounded hgi-mail-01 me-2 fs-18"></i>
+                {{ isLoading ? 'Sending Verification Code...' : 'Send Verification Code' }}
+              </button>
+
+              <div class="text-center">
+                <button type="button" class="btn btn-link text-decoration-none text-primary fs-14 fw-semibold p-0" (click)="setAuthMode('login')">
+                  &larr; Return to Sign In
+                </button>
+              </div>
+            </form>
+
+            <form *ngIf="isForgotSuccess" (ngSubmit)="onResetPassword()">
+              <div class="mb-3">
+                <label class="form-label-custom">
+                  <i class="hgi hgi-stroke hgi-rounded hgi-shield-key me-1 text-primary"></i> 6-Digit Verification Code <span class="text-danger">*</span>
+                </label>
+                <div class="togo-contact-input">
+                  <input type="text" placeholder="Enter 6-digit code" [(ngModel)]="resetData.code" name="resetCode" required>
                 </div>
               </div>
 
-              <div class="row g-2 mb-3">
+              <div class="row g-2 mb-4">
                 <div class="col-12 col-sm-6">
                   <label class="form-label-custom">
-                    <i class="hgi hgi-stroke hgi-rounded hgi-mail-01 me-1 text-primary"></i> Email Address <span class="text-danger">*</span>
+                    <i class="hgi hgi-stroke hgi-rounded hgi-lock-password me-1 text-primary"></i> New Password <span class="text-danger">*</span>
                   </label>
                   <div class="togo-contact-input">
-                    <input type="email" placeholder="name@example.com" [(ngModel)]="registerData.email" name="email" required autocomplete="email">
+                    <input type="password" placeholder="••••••••" [(ngModel)]="resetData.password" name="newPassword" required autocomplete="new-password">
                   </div>
                 </div>
-
-                <div class="col-12 col-sm-6">
-                  <label class="form-label-custom">
-                    <i class="hgi hgi-stroke hgi-rounded hgi-smart-phone-01 me-1 text-primary"></i> Phone / WhatsApp
-                  </label>
-                  <div class="togo-contact-input">
-                    <input type="tel" placeholder="+92 300 1234567" [(ngModel)]="registerData.phone" name="phone">
-                  </div>
-                </div>
-              </div>
-
-              <div class="row g-2 mb-3">
-                <div class="col-12 col-sm-6">
-                  <label class="form-label-custom">
-                    <i class="hgi hgi-stroke hgi-rounded hgi-lock-password me-1 text-primary"></i> Password <span class="text-danger">*</span>
-                  </label>
-                  <div class="togo-contact-input">
-                    <input type="password" placeholder="••••••••" [(ngModel)]="registerData.password" name="password" required autocomplete="new-password">
-                  </div>
-                </div>
-
                 <div class="col-12 col-sm-6">
                   <label class="form-label-custom">
                     <i class="hgi hgi-stroke hgi-rounded hgi-lock-password me-1 text-primary"></i> Confirm Password <span class="text-danger">*</span>
                   </label>
                   <div class="togo-contact-input">
-                    <input type="password" placeholder="••••••••" [(ngModel)]="registerData.password_confirmation" name="password_confirmation" required autocomplete="new-password">
+                    <input type="password" placeholder="••••••••" [(ngModel)]="resetData.password_confirmation" name="confirmNewPassword" required autocomplete="new-password">
                   </div>
                 </div>
               </div>
 
-              <div class="togo-from-checkbox mb-4">
-                <input id="terms-agree" type="checkbox" checked required>
-                <label for="terms-agree" class="fs-12 text-muted">
-                  I accept Yettoexplore <a href="javascript:void(0);" class="text-primary text-decoration-none">Terms of Service</a> & <a href="javascript:void(0);" class="text-primary text-decoration-none">Privacy Policy</a>
-                </label>
-              </div>
-
-              <button class="togo-btn-primary w-100 py-3 text-center d-flex align-items-center justify-content-center fs-15 fw-bold shadow-sm" type="submit" [disabled]="isLoading">
+              <button class="togo-btn-primary w-100 py-3 text-center d-flex align-items-center justify-content-center fs-15 fw-bold shadow-sm mb-3" type="submit" [disabled]="isLoading">
                 <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <i *ngIf="!isLoading" class="hgi hgi-stroke hgi-rounded hgi-user-add-01 me-2 fs-18"></i>
-                {{ isLoading ? 'Creating Your Account...' : 'Complete Registration' }}
+                {{ isLoading ? 'Updating Password...' : 'Verify Code & Reset Password' }}
               </button>
-
-              <div class="mt-4 pt-3 border-top text-center">
-                <p class="fs-12 text-muted mb-1">
-                  <strong>Are you a Travel Agency?</strong> Platform agency onboarding and tenant workspaces are managed exclusively by the Platform Super Admin.
-                </p>
-                <a href="javascript:void(0);" (click)="setAuthMode('login')" class="fs-12 text-primary text-decoration-none fw-semibold">
-                  Already an agency partner? Sign in with your agency credentials &rarr;
-                </a>
-              </div>
-            </form>
-          </div>
-
-          <!-- ─── FORM 3: FORGOT PASSWORD ─── -->
-          <div *ngIf="isForgotMode" class="togo-contact-form">
-            <form (ngSubmit)="onForgotPassword()">
-              
-              <div *ngIf="!isForgotSuccess">
-                <div class="mb-4">
-                  <label class="form-label-custom">
-                    <i class="hgi hgi-stroke hgi-rounded hgi-mail-01 me-1 text-primary"></i> Registered Email Address <span class="text-danger">*</span>
-                  </label>
-                  <div class="togo-contact-input">
-                    <input type="email" placeholder="name@example.com" [(ngModel)]="forgotEmail" name="forgotEmail" required autocomplete="email">
-                  </div>
-                  <small class="text-muted fs-12 mt-1 d-block">We will dispatch a secure 6-digit PIN / verification link to your inbox.</small>
-                </div>
-
-                <button class="togo-btn-primary w-100 py-3 text-center d-flex align-items-center justify-content-center fs-15 fw-bold shadow-sm mb-3" type="submit" [disabled]="isLoading">
-                  <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                  <i *ngIf="!isLoading" class="hgi hgi-stroke hgi-rounded hgi-mail-01 me-2 fs-18"></i>
-                  {{ isLoading ? 'Sending Reset Link...' : 'Send Password Reset Link' }}
-                </button>
-              </div>
-
-              <div *ngIf="isForgotSuccess" class="text-center py-4 bg-light rounded-4 border mb-4">
-                <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
-                  <i class="hgi hgi-stroke hgi-rounded hgi-checkmark-circle-02 fs-28"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Check Your Email</h5>
-                <p class="fs-13 text-muted px-3 mb-0">We have sent instructions to <strong>{{ forgotEmail }}</strong>. Click the link inside to set a new password.</p>
-              </div>
 
               <div class="text-center">
                 <button type="button" class="btn btn-link text-decoration-none text-primary fs-14 fw-semibold p-0" (click)="setAuthMode('login')">

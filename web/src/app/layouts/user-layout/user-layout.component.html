@@ -43,6 +43,31 @@
 </div>
 
 <div [hidden]="!isReady">
+  <!-- Live Maintenance Warning Banner (Upcoming or Read-Only Mode) -->
+  <div *ngIf="showMaintenanceBanner && maintenance" class="yte-maint-banner">
+    <span class="yte-maint-dot"></span>
+    <strong>{{ maintenance.title }}:</strong>
+    <span>{{ maintenance.message }}</span>
+    <span *ngIf="maintenance.scheduled_end_at" class="yte-maint-eta">
+      (Est. Resume: {{ maintenance.scheduled_end_at | date:'short' }})
+    </span>
+  </div>
+
+  <!-- Fullscreen Maintenance Lock Overlay (Bypassed by Super Admin & Login page) -->
+  <div *ngIf="showMaintenanceLock && maintenance" class="yte-maint-overlay">
+    <div class="yte-maint-modal">
+      <div class="yte-maint-badge">System Maintenance</div>
+      <h2>{{ maintenance.title }}</h2>
+      <p>{{ maintenance.message }}</p>
+      <div *ngIf="maintenance.scheduled_end_at" class="yte-maint-window">
+        Estimated Return: <strong>{{ maintenance.scheduled_end_at | date:'medium' }}</strong>
+      </div>
+      <div class="yte-maint-foot">
+        <a routerLink="/auth" class="yte-maint-admin-link">Super Admin Login</a>
+      </div>
+    </div>
+  </div>
+
   <!-- back btn start -->
   <div *ngIf="!isAuthPage" class="togo-back-wrapper">
     <button id="back-btn-top" type="button" class="togo-back-btn">

@@ -17,78 +17,203 @@
 
 
 <!-- contact area start -->
-<div class="togo-contact-sec pt-60 pb-60" data-bg-color="#FBFBFB">
+<div id="contact-form-section" class="togo-contact-sec pt-60 pb-60" data-bg-color="#FBFBFB">
     <div class="container container-1440">
         <div class="row">
             <div class="col-lg-8">
                 <div class="togo-contact-wrapper">
                     <h4 class="togo-section-title fs-28 mb-15">Email us</h4>
-                    <div class="togo-contact-form">
+
+                    <!-- Success Confirmation Banner -->
+                    <div *ngIf="successMessage()" class="cu-alert cu-alert-success mb-20">
+                        <div class="cu-alert-icon">&#10003;</div>
+                        <div>
+                            <div class="fw-semibold">{{ successMessage() }}</div>
+                            <div *ngIf="submittedRef()" class="fs-13 mt-1">
+                                Reference ID: <strong>{{ submittedRef() }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Error Banner -->
+                    <div *ngIf="errorMessage()" class="cu-alert cu-alert-error mb-20">
+                        <div class="cu-alert-icon">!</div>
+                        <div>{{ errorMessage() }}</div>
+                    </div>
+
+                    <form class="togo-contact-form" (ngSubmit)="onSubmit()" novalidate>
+                        <!-- Hidden Bot Honeypot Field -->
+                        <div class="cu-hp-field" aria-hidden="true">
+                            <input type="text" name="website" tabindex="-1" autocomplete="off" [(ngModel)]="form.website">
+                        </div>
+
                         <div class="row gx-20">
                             <div class="col-xl-2 col-lg-4 col-sm-6 col-12">
                                 <div class="togo-contact-input mb-20">
-                                    <div class="togo-tour-grid-select-wrap">
-                                        <div class="togo-tour-grid-select">
-                                            <select class="wide" id="contact-title">
-                                                <option>Title *</option>
-                                                <option>Mr</option>
-                                                <option>Mrs</option>
-                                                <option>Ms</option>
-                                                <option>Miss</option>
-                                                <option>Dr</option>
-                                                <option>Prof</option>
-                                            </select>
+                                    <div class="cu-dropdown" [class.open]="openDropdown() === 'title'">
+                                        <button type="button"
+                                                id="contact-title"
+                                                class="cu-dropdown-trigger"
+                                                [class.is-placeholder]="!form.title"
+                                                [class.has-error]="!!fieldErrors()['title']"
+                                                (click)="toggleDropdown('title', $event)">
+                                            <span class="cu-dropdown-text">{{ form.title || 'Title *' }}</span>
+                                            <svg class="cu-dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" fill="none">
+                                                <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </button>
+                                        <div class="cu-dropdown-menu" *ngIf="openDropdown() === 'title'" (click)="$event.stopPropagation()">
+                                            <button type="button"
+                                                    class="cu-dropdown-item"
+                                                    *ngFor="let t of titleOptions"
+                                                    [class.selected]="form.title === t"
+                                                    (click)="selectTitle(t, $event)">
+                                                <span>{{ t }}</span>
+                                                <span *ngIf="form.title === t" class="cu-check">&#10003;</span>
+                                            </button>
                                         </div>
                                     </div>
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['title']">{{ fieldErrors()['title'] }}</div>
                                 </div>
                             </div>
                             <div class="col-xl-5 col-lg-4 col-sm-6 col-12">
                                 <div class="togo-contact-input mb-20">
-                                    <input type="text" placeholder="First name*" id="contact-first-name">
+                                    <input type="text"
+                                           placeholder="First name*"
+                                           id="contact-first-name"
+                                           name="first_name"
+                                           maxlength="80"
+                                           [class.has-error]="!!fieldErrors()['first_name']"
+                                           [(ngModel)]="form.first_name"
+                                           (ngModelChange)="clearFieldError('first_name')"
+                                           required>
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['first_name']">{{ fieldErrors()['first_name'] }}</div>
                                 </div>
                             </div>
                             <div class="col-xl-5 col-lg-4 col-sm-6 col-12">
                                 <div class="togo-contact-input mb-20">
-                                    <input type="text" placeholder="Last name*" id="contact-last-name">
+                                    <input type="text"
+                                           placeholder="Last name*"
+                                           id="contact-last-name"
+                                           name="last_name"
+                                           maxlength="80"
+                                           [class.has-error]="!!fieldErrors()['last_name']"
+                                           [(ngModel)]="form.last_name"
+                                           (ngModelChange)="clearFieldError('last_name')"
+                                           required>
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['last_name']">{{ fieldErrors()['last_name'] }}</div>
                                 </div>
                             </div>
                             <div class="col-xl-6 col-sm-6 col-12">
                                 <div class="togo-contact-input mb-20">
-                                    <input type="email" placeholder="Email*" id="contact-email">
+                                    <input type="email"
+                                           placeholder="Email*"
+                                           id="contact-email"
+                                           name="email"
+                                           maxlength="160"
+                                           [class.has-error]="!!fieldErrors()['email']"
+                                           [(ngModel)]="form.email"
+                                           (ngModelChange)="clearFieldError('email')"
+                                           required>
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['email']">{{ fieldErrors()['email'] }}</div>
                                 </div>
                             </div>
                             <div class="col-xl-6 col-lg-6 col-12">
                                 <div class="togo-contact-input mb-20">
-                                    <div class="togo-tour-grid-select-wrap">
-                                        <div class="togo-tour-grid-select">
-                                            <select class="wide" id="contact-country">
-                                                <option>Select country *</option>
-                                                <option>Thailand</option>
-                                                <option>Bangkok</option>
-                                                <option>Tokyo</option>
-                                            </select>
+                                    <div class="cu-dropdown" [class.open]="openDropdown() === 'country'">
+                                        <button type="button"
+                                                id="contact-country"
+                                                class="cu-dropdown-trigger"
+                                                [class.is-placeholder]="!form.country"
+                                                [class.has-error]="!!fieldErrors()['country']"
+                                                (click)="toggleDropdown('country', $event)">
+                                            <span class="cu-dropdown-text">{{ form.country || 'Select country *' }}</span>
+                                            <svg class="cu-dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" fill="none">
+                                                <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </button>
+                                        <div class="cu-dropdown-menu cu-dropdown-menu-country" *ngIf="openDropdown() === 'country'" (click)="$event.stopPropagation()">
+                                            <div class="cu-dropdown-search">
+                                                <input type="text"
+                                                       placeholder="Search country..."
+                                                       [ngModel]="countrySearch()"
+                                                       (ngModelChange)="countrySearch.set($event)"
+                                                       name="country_search">
+                                            </div>
+                                            <div class="cu-dropdown-list">
+                                                <button type="button"
+                                                        class="cu-dropdown-item"
+                                                        *ngFor="let c of filteredCountries()"
+                                                        [class.selected]="form.country === c"
+                                                        (click)="selectCountry(c, $event)">
+                                                    <span>{{ c }}</span>
+                                                    <span *ngIf="form.country === c" class="cu-check">&#10003;</span>
+                                                </button>
+                                                <div *ngIf="filteredCountries().length === 0" class="cu-dropdown-empty">
+                                                    No matching countries
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['country']">{{ fieldErrors()['country'] }}</div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6 col-sm-6 col-12">
+                                <div class="togo-contact-input mb-20">
+                                    <input type="tel"
+                                           placeholder="Phone / WhatsApp (Optional)"
+                                           id="contact-phone"
+                                           name="phone"
+                                           maxlength="25"
+                                           [class.has-error]="!!fieldErrors()['phone']"
+                                           [(ngModel)]="form.phone"
+                                           (ngModelChange)="clearFieldError('phone')">
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['phone']">{{ fieldErrors()['phone'] }}</div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6 col-sm-6 col-12">
+                                <div class="togo-contact-input mb-20">
+                                    <input type="text"
+                                           placeholder="Subject / Tour Enquiry (Optional)"
+                                           id="contact-subject"
+                                           name="subject"
+                                           maxlength="180"
+                                           [class.has-error]="!!fieldErrors()['subject']"
+                                           [(ngModel)]="form.subject"
+                                           (ngModelChange)="clearFieldError('subject')">
+                                    <div class="cu-field-error" *ngIf="fieldErrors()['subject']">{{ fieldErrors()['subject'] }}</div>
                                 </div>
                             </div>
                             <div class="col-xl-12">
                                 <div class="togo-contact-input mb-20">
-                                    <textarea placeholder="Your message*" id="contact-message"></textarea>
+                                    <textarea placeholder="Your message*"
+                                              id="contact-message"
+                                              name="message"
+                                              maxlength="2000"
+                                              [class.has-error]="!!fieldErrors()['message']"
+                                              [(ngModel)]="form.message"
+                                              (ngModelChange)="clearFieldError('message')"
+                                              required></textarea>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <div class="cu-field-error mt-0" *ngIf="fieldErrors()['message']">{{ fieldErrors()['message'] }}</div>
+                                        <div class="cu-char-count ms-auto">{{ form.message.length }} / 2000</div>
+                                    </div>
                                 </div>
                                 <div class="togo-contact-input-wrap">
-                                    <span>Watermark E-newsletter</span>
+                                    <span>YettoExplore E-newsletter</span>
                                     <div class="togo-from-checkbox">
-                                        <input id="active" type="checkbox">
+                                        <input id="active" type="checkbox" name="newsletter_opt_in" [(ngModel)]="form.newsletter_opt_in">
                                         <label for="active">Yes please, sign me up for emails, updates, special
                                             offers, and the latest insider <br> information from all our
                                             destinations.</label>
                                     </div>
-                                    <button class="togo-btn-primary" type="submit"
-                                        id="contact-submit-btn">Submit</button>
+                                    <button class="togo-btn-primary" type="submit" id="contact-submit-btn" [disabled]="submitting() || cooldownSeconds() > 0">
+                                        {{ submitting() ? 'Sending...' : (cooldownSeconds() > 0 ? 'Please wait (' + cooldownSeconds() + 's)' : 'Submit') }}
+                                    </button>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </div>
             <div class="col-lg-4">
@@ -143,7 +268,7 @@
                             </p>
                         </div>
                         <div class="togo-contact-widget-btn">
-                            <a class="togo-btn-primary bdr-style orange-bdr" href="#">
+                            <a class="togo-btn-primary bdr-style orange-bdr" [href]="officeMapUrl" target="_blank" rel="noopener noreferrer">
                                 <span>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18"
                                         fill="none">
@@ -180,97 +305,22 @@
                         <h4 class="togo-section-title mb-15 fade-anim" data-delay=".5">Frequently Asked Questions</h4>
                     </div>
                     <div class="togo-faq-wrapper">
-                        <div class="accordions" id="accordionExample">
-                            <div class="accordion-items active mb-20">
+                        <div class="accordions">
+                            <div class="accordion-items mb-20"
+                                 *ngFor="let faq of faqs; let idx = index"
+                                 [class.active]="openFaqIndex() === idx">
                                 <div class="accordion-header">
-                                    <button class="accordion-buttons" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-                                        How do I book a trip with Togo?
+                                    <button class="accordion-buttons"
+                                            [class.collapsed]="openFaqIndex() !== idx"
+                                            type="button"
+                                            (click)="toggleFaq(idx)">
+                                        {{ faq.q }}
                                         <span class="togo-accordion-icon"></span>
                                     </button>
                                 </div>
-                                <div id="collapseOne" class="accordion-collapse collapse show"
-                                    data-bs-parent="#accordionExample">
+                                <div class="accordion-collapse" *ngIf="openFaqIndex() === idx">
                                     <div class="accordion-body">
-                                        <p>
-                                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus,
-                                            luctus nec ullamcorper mattis, pulvinar dapibus leo.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="accordion-items mb-20">
-                                <div class="accordion-header">
-                                    <button class="accordion-buttons collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                                        What if I need to make changes to my booking?
-                                        <span class="togo-accordion-icon"></span>
-                                    </button>
-                                </div>
-                                <div id="collapseTwo" class="accordion-collapse collapse"
-                                    data-bs-parent="#accordionExample">
-                                    <div class="accordion-body">
-                                        <p>
-                                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus,
-                                            luctus nec ullamcorper mattis, pulvinar dapibus leo.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="accordion-items mb-20">
-                                <div class="accordion-header">
-                                    <button class="accordion-buttons collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseThree" aria-expanded="false"
-                                        aria-controls="collapseThree">
-                                        Does Travlo offer support during my trip?
-                                        <span class="togo-accordion-icon"></span>
-                                    </button>
-                                </div>
-                                <div id="collapseThree" class="accordion-collapse collapse"
-                                    data-bs-parent="#accordionExample">
-                                    <div class="accordion-body">
-                                        <p>
-                                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus,
-                                            luctus nec ullamcorper mattis, pulvinar dapibus leo.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="accordion-items mb-20">
-                                <div class="accordion-header">
-                                    <button class="accordion-buttons collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseFour" aria-expanded="false"
-                                        aria-controls="collapseFour">
-                                        Are your trips family-friendly?
-                                        <span class="togo-accordion-icon"></span>
-                                    </button>
-                                </div>
-                                <div id="collapseFour" class="accordion-collapse collapse"
-                                    data-bs-parent="#accordionExample">
-                                    <div class="accordion-body">
-                                        <p>
-                                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus,
-                                            luctus nec ullamcorper mattis, pulvinar dapibus leo.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="accordion-items mb-20">
-                                <div class="accordion-header">
-                                    <button class="accordion-buttons collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseFive" aria-expanded="false"
-                                        aria-controls="collapseFive">
-                                        Can I customize my travel itinerary?
-                                        <span class="togo-accordion-icon"></span>
-                                    </button>
-                                </div>
-                                <div id="collapseFive" class="accordion-collapse collapse"
-                                    data-bs-parent="#accordionExample">
-                                    <div class="accordion-body">
-                                        <p>
-                                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus,
-                                            luctus nec ullamcorper mattis, pulvinar dapibus leo.
-                                        </p>
+                                        <p class="mb-0">{{ faq.a }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -281,7 +331,7 @@
             <div class="col-lg-6">
                 <div class="togo-faq-9-thumb-wrapper p-relative text-lg-end">
                     <div class="togo-faq-9-thumb p-relative">
-                        <img src="assets/user/img/guide/faq-9/thumb-1.jpg" alt="">
+                        <img src="assets/user/img/guide/faq-9/thumb-1.jpg" alt="YettoExplore Support">
                         <div class="shape-left">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 1000" preserveAspectRatio="none"
                                 style="height: 100%; width: 100%;">
@@ -291,7 +341,7 @@
                         <div class="togo-faq-9-content">
                             <h4 class="togo-faq-9-title fade-anim" data-delay=".5">Do you need <br> any help?</h4>
                             <div class="togo-faq-9-btn text-start fade-anim" data-delay=".7">
-                                <a class="togo-btn-primary" routerLink="/contact">Contact Us</a>
+                                <button type="button" class="togo-btn-primary" (click)="scrollToForm()">Contact Us</button>
                             </div>
                         </div>
                     </div>
@@ -308,16 +358,16 @@
     <div class="togo-text-marquee-wrapper">
         <div class="togo-marquee">
             <div class="togo-marquee-inner">
-                <div class="togo-marquee-item"><a href="#">24/7 Customer Support</a></div>
-                <div class="togo-marquee-item"><a href="#">Adventure Tours</a></div>
-                <div class="togo-marquee-item"><a href="#">Airport Transfers</a></div>
-                <div class="togo-marquee-item"><a href="#">Travel Insurance</a></div>
-                <div class="togo-marquee-item"><a href="#">Local Tour Guides </a></div>
-                <div class="togo-marquee-item"><a href="#">Custom Itineraries</a></div>
-                <div class="togo-marquee-item"><a href="#">Private Tours</a></div>
-                <div class="togo-marquee-item"><a href="#">Adventure Tours</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">24/7 Customer Support</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Adventure Tours</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Airport Transfers</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Travel Insurance</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Local Tour Guides</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Custom Itineraries</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Private Tours</a></div>
+                <div class="togo-marquee-item"><a href="javascript:void(0);" (click)="scrollToForm()">Adventure Tours</a></div>
             </div>
         </div>
     </div>
 </div>
-<!-- text slider start -->
+<!-- text slider end -->

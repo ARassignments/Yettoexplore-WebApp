@@ -51,7 +51,7 @@
                         </div>
                         <div class="d-flex justify-content-between pt-2 border-top">
                             <span class="fw-bold">Total Paid:</span>
-                            <span class="fw-bold text-success fs-20 font-bebas">${{ totalAmount }}</span>
+                            <span class="fw-bold text-success fs-20 font-bebas">USD {{ paidTotalAmount | number }}</span>
                         </div>
                     </div>
 
@@ -110,9 +110,9 @@
                                         <div class="togo-tour-grid-select-wrap">
                                             <div class="togo-tour-grid-select">
                                                 <select class="wide w-100 p-2 rounded-3 border" [(ngModel)]="passenger.gender" [name]="'p_gender_' + i">
-                                                    <option value="male">Male</option>
-                                                    <option value="female">Female</option>
-                                                    <option value="other">Other</option>
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
+                                                    <option value="Other">Other</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -130,25 +130,33 @@
                     </h4>
 
                     <div class="row g-3 mb-20">
-                        <div class="col-md-4">
+                        <div class="col-md-3 col-6">
                             <div class="togo-from-checkbox p-3 border rounded-3 bg-light">
-                                <input type="radio" id="payCard" name="pay_opt" value="card" [(ngModel)]="paymentMethod">
+                                <input type="radio" id="payCard" name="pay_opt" value="credit_card" [(ngModel)]="paymentMethod">
                                 <label for="payCard" class="fw-bold fs-14">
-                                    <i class="hgi hgi-stroke hgi-rounded hgi-credit-card text-primary me-1"></i> Card / Stripe
+                                    <i class="hgi hgi-stroke hgi-rounded hgi-credit-card text-primary me-1"></i> Card
                                 </label>
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3 col-6">
                             <div class="togo-from-checkbox p-3 border rounded-3 bg-light">
-                                <input type="radio" id="payBank" name="pay_opt" value="bank" [(ngModel)]="paymentMethod">
+                                <input type="radio" id="payEasypaisa" name="pay_opt" value="easypaisa" [(ngModel)]="paymentMethod">
+                                <label for="payEasypaisa" class="fw-bold fs-14">
+                                    <i class="hgi hgi-stroke hgi-rounded hgi-smart-phone-01 text-success me-1"></i> EasyPaisa
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="togo-from-checkbox p-3 border rounded-3 bg-light">
+                                <input type="radio" id="payBank" name="pay_opt" value="bank_transfer" [(ngModel)]="paymentMethod">
                                 <label for="payBank" class="fw-bold fs-14">
                                     <i class="hgi hgi-stroke hgi-rounded hgi-building-03 text-primary me-1"></i> Bank Wire
                                 </label>
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3 col-6">
                             <div class="togo-from-checkbox p-3 border rounded-3 bg-light">
-                                <input type="radio" id="payDeposit" name="pay_opt" value="deposit" [(ngModel)]="paymentMethod">
+                                <input type="radio" id="payDeposit" name="pay_opt" value="cash" [(ngModel)]="paymentMethod">
                                 <label for="payDeposit" class="fw-bold fs-14">
                                     <i class="hgi hgi-stroke hgi-rounded hgi-coins-swap text-primary me-1"></i> Pay on Trip
                                 </label>
@@ -157,7 +165,7 @@
                     </div>
 
                     <!-- Card Form Mockup -->
-                    <div *ngIf="paymentMethod === 'card'" class="bg-light p-4 rounded-3 mb-20 border">
+                    <div *ngIf="paymentMethod === 'credit_card'" class="bg-light p-4 rounded-3 mb-20 border">
                         <div class="togo-contact-input mb-15">
                             <label>Card Number</label>
                             <input type="text" [(ngModel)]="cardDetails.cardNumber" name="cardNumber">
@@ -203,30 +211,21 @@
                     <!-- Price Calculations -->
                     <div class="py-3 border-top border-bottom mb-3">
                         <div class="d-flex justify-content-between fs-14 mb-2">
-                            <span class="text-muted">{{ draft.adults_count }} Adult(s) x ${{ unitPrice }}</span>
-                            <span class="fw-semibold">${{ draft.adults_count * unitPrice }}</span>
+                            <span class="text-muted">{{ draft.adults_count }} Adult(s) x USD {{ unitPrice | number }}</span>
+                            <span class="fw-semibold">USD {{ (draft.adults_count * unitPrice) | number }}</span>
                         </div>
                         <div *ngIf="draft.children_count" class="d-flex justify-content-between fs-14 mb-2">
-                            <span class="text-muted">{{ draft.children_count }} Child(ren) x ${{ tour.child_price }}</span>
-                            <span class="fw-semibold">${{ draft.children_count * (tour.child_price || 0) }}</span>
-                        </div>
-                        <div *ngIf="discountAmount > 0" class="d-flex justify-content-between fs-14 mb-2 text-success">
-                            <span>Promo Discount</span>
-                            <span>-${{ discountAmount }}</span>
+                            <span class="text-muted">{{ draft.children_count }} Child(ren) x USD {{ childUnitPrice | number }}</span>
+                            <span class="fw-semibold">USD {{ (draft.children_count * childUnitPrice) | number }}</span>
                         </div>
                         <div class="d-flex justify-content-between fs-16 fw-bold pt-2 border-top">
                             <span>Grand Total</span>
-                            <span class="text-primary fs-22 font-bebas">${{ totalAmount }}</span>
+                            <span class="text-primary fs-22 font-bebas">USD {{ totalAmount | number }}</span>
                         </div>
                     </div>
 
-                    <!-- Promo Code -->
-                    <div class="d-flex gap-2 mb-20">
-                        <div class="togo-contact-input flex-grow-1 mb-0">
-                            <input type="text" placeholder="Promo code (e.g. EXPLORE50)" [(ngModel)]="couponCode" name="couponCode">
-                        </div>
-                        <button class="togo-btn-primary py-2 px-3 fs-14" type="button" (click)="applyCoupon()">Apply</button>
-                    </div>
+                    <!-- Validation / Server Error -->
+                    <div *ngIf="errorMessage" class="alert alert-danger py-2 px-3 fs-13 mb-3">{{ errorMessage }}</div>
 
                     <!-- Terms & Submit -->
                     <div class="togo-from-checkbox mb-20">
@@ -241,7 +240,7 @@
                             [disabled]="isSubmitting"
                             (click)="onConfirmPayment()">
                         <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        {{ isSubmitting ? 'Processing Payment...' : 'Confirm & Pay $' + totalAmount }}
+                        {{ isSubmitting ? 'Processing Booking...' : 'Confirm & Pay USD ' + (totalAmount | number) }}
                     </button>
                 </div>
             </div>

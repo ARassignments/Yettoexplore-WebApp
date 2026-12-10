@@ -16,26 +16,30 @@ class CheckTenantLocked
     {
         $user = $request->user();
 
-        // Platform Super Admins & individual Customers are exempt from agency tenant lock
-        if (!$user || $user->isSuperAdmin() || $user->isCustomer()) {
+        // Platform Super Admins are exempt from agency tenant lock
+        if (!$user || $user->isSuperAdmin()) {
             return $next($request);
         }
 
         $agency = $user->agency;
         if ($agency) {
+            if ($agency->status === 'suspended') {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'TENANT_SUSPENDED',
+                    'message' => 'This agency workspace has been suspended by platform administration.',
+                ], 403);
+            }
+
             // Check if agency is locked or trial is expired
             if ($agency->isTrialExpired() && !$agency->is_permanently_free) {
-                // If staff (non-owner), access is blocked
-                if (!$user->isAgencyOwner()) {
-                    return response()->json([
-                        'success' => false,
-                        'code' => 'TENANT_LOCKED',
-                        'message' => 'Agency workspace is locked because the free trial has expired. Please contact your agency administrator.',
-                    ], 403);
-                }
-
-                // If owner, allow billing/subscription endpoints, but lock operational writes
-                if (!$request->is('api/v1/agency/subscription*') && !$request->is('api/v1/auth/me') && !$request->is('api/v1/auth/logout')) {
+                // Allow billing/subscription & trial-status endpoints, but lock operational endpoints
+                if (
+                    !$request->is('api/v1/agency/subscription*') &&
+                    !$request->is('api/v1/agency/trial-status') &&
+                    !$request->is('api/v1/auth/me') &&
+                    !$request->is('api/v1/auth/logout')
+                ) {
                     return response()->json([
                         'success' => false,
                         'code' => 'TRIAL_EXPIRED',

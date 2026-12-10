@@ -5,6 +5,7 @@ import { ScriptLoaderService } from '../../services/script-loader.service';
 import { StyleLoaderService } from '../../services/style-loader.service';
 import { PreloaderService } from '../../services/preloader.service';
 import { AuthService } from '../../services/auth.service';
+import { MaintenanceState, PlatformAdminService } from '../../services/platform-admin.service';
 import { Router, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
@@ -20,7 +21,20 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
 
   isReady = false;
   isNavigating = false;
+  maintenance: MaintenanceState | null = null;
   private routerSub!: Subscription;
+
+  get showMaintenanceLock(): boolean {
+    if (!this.maintenance?.is_active) return false;
+    if (this.auth.isSuperAdmin() || this.isAuthPage) return false;
+    return !this.maintenance.allow_public_browsing;
+  }
+
+  get showMaintenanceBanner(): boolean {
+    if (!this.maintenance) return false;
+    if (this.showMaintenanceLock) return false;
+    return this.maintenance.is_active || this.maintenance.is_upcoming;
+  }
 
   get isAuthPage(): boolean {
     return this.router.url.includes('/auth') || this.router.url.includes('/login');
@@ -40,8 +54,6 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
   ];
 
   private scripts = [
-    'assets/user/js/vendor/jquery.js',
-    'assets/user/js/bootstrap-bundle.js',
     'assets/user/js/swiper-bundle.js',
     'assets/user/js/magnific-popup.js',
     'assets/user/js/nice-select.js',
@@ -61,11 +73,21 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private router: Router,
     public preloader: PreloaderService,
-    public auth: AuthService
+    public auth: AuthService,
+    private platformApi: PlatformAdminService
   ) { }
 
 
   async ngOnInit(): Promise<void> {
+    this.platformApi.getPublicMaintenanceStatus().subscribe({
+      next: res => {
+        if (res?.data) {
+          this.maintenance = res.data;
+          this.cdr.detectChanges();
+        }
+      },
+      error: () => {},
+    });
     try {
       // Load CSS + JS only once
       await this.styleLoader.load(...this.styles);

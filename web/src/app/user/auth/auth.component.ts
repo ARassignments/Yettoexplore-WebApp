@@ -3,36 +3,32 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { UserRole } from '../../core/models/user.model';
 
-export type AuthMode = 'login' | 'register' | 'forgot';
+export type AuthMode = 'login' | 'forgot';
 
 @Component({
   selector: 'app-auth',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './auth.component.html',
-  styleUrl: './auth.component.css'
+  styleUrl: './auth.component.css',
 })
 export class AuthComponent implements OnInit {
   authMode: AuthMode = 'login';
-  returnUrl = '/';
 
   loginData = {
     email: '',
-    password: ''
-  };
-
-  registerData = {
-    name: '',
-    email: '',
-    phone: '',
     password: '',
-    password_confirmation: '',
-    role: 'customer'
   };
 
   forgotEmail = '';
   isForgotSuccess = false;
+  resetData = {
+    code: '',
+    password: '',
+    password_confirmation: '',
+  };
 
   errorMessage = '';
   successMessage = '';
@@ -43,10 +39,6 @@ export class AuthComponent implements OnInit {
     return this.authMode === 'login';
   }
 
-  get isRegisterMode(): boolean {
-    return this.authMode === 'register';
-  }
-
   get isForgotMode(): boolean {
     return this.authMode === 'forgot';
   }
@@ -55,14 +47,11 @@ export class AuthComponent implements OnInit {
     public auth: AuthService,
     private router: Router,
     private route: ActivatedRoute
-  ) { }
+  ) {}
 
   ngOnInit(): void {
-    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
     const mode = this.route.snapshot.queryParams['mode'];
-    if (mode === 'register') {
-      this.authMode = 'register';
-    } else if (mode === 'forgot') {
+    if (mode === 'forgot') {
       this.authMode = 'forgot';
     }
   }
@@ -72,23 +61,21 @@ export class AuthComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
     this.isForgotSuccess = false;
+    this.resetData = { code: '', password: '', password_confirmation: '' };
   }
 
-  setDemoLogin(role: string): void {
-    const creds: Record<string, { email: string; pass: string }> = {
+  setDemoLogin(role: UserRole): void {
+    const creds: Record<UserRole, { email: string; pass: string }> = {
       super_admin: { email: 'admin@yettoexplore.com', pass: 'password123' },
       agency_owner: { email: 'agency@yettoexplore.com', pass: 'password123' },
-      agency_agent: { email: 'agent@yettoexplore.com', pass: 'password123' },
-      tour_guide: { email: 'guide@yettoexplore.com', pass: 'password123' },
-      customer: { email: 'traveler@yettoexplore.com', pass: 'password123' },
     };
 
-    const target = creds[role] || creds['customer'];
+    const target = creds[role];
     this.loginData.email = target.email;
     this.loginData.password = target.pass;
   }
 
-  quickLogin(role: string): void {
+  quickLogin(role: UserRole): void {
     this.setDemoLogin(role);
     this.onLogin();
   }
@@ -104,34 +91,20 @@ export class AuthComponent implements OnInit {
     this.successMessage = '';
 
     this.auth.login(this.loginData).subscribe({
-      next: (res) => {
+      next: res => {
         this.isLoading = false;
-        const userRole = res.data?.user?.role || (res as any).user?.role || 'customer';
-        this.successMessage = `Login successful as ${userRole.toUpperCase()}! Redirecting...`;
-        
-        setTimeout(() => {
-          const nonCustomerRoles = [
-            'super_admin',
-            'agency_owner',
-            'agency_agent',
-            'tour_guide',
-            'tour_manager',
-            'reservation_agent',
-            'agency_accountant',
-            'customer_support'
-          ];
+        const user = res.data?.user || (res as any).user || this.auth.currentUser();
+        const userRole = user?.role || 'agency_owner';
+        this.successMessage = `Welcome back! Signed in as ${userRole.replace(/_/g, ' ').toUpperCase()}. Redirecting...`;
 
-          if (nonCustomerRoles.includes(userRole)) {
-            this.router.navigate(['/dashboard']);
-          } else {
-            this.router.navigateByUrl(this.returnUrl === '/' ? '/' : this.returnUrl);
-          }
-        }, 400);
+        setTimeout(() => {
+          this.router.navigate(['/dashboard']);
+        }, 300);
       },
-      error: (err) => {
+      error: err => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Invalid email or password';
-      }
+        this.errorMessage = err?.error?.message || 'Invalid email or password. Please verify your credentials.';
+      },
     });
   }
 
@@ -140,49 +113,21 @@ export class AuthComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.auth.loginWithGoogle().subscribe({
-      next: (res) => {
+    const win = typeof window !== 'undefined' ? (window as any) : null;
+    const idToken = win?.__YTE_GOOGLE_ID_TOKEN__ || undefined;
+
+    this.auth.loginWithGoogle(idToken).subscribe({
+      next: () => {
         this.isGoogleLoading = false;
         this.successMessage = 'Signed in with Google! Redirecting...';
         setTimeout(() => {
-          this.router.navigateByUrl(this.returnUrl);
-        }, 500);
+          this.router.navigate(['/dashboard']);
+        }, 400);
       },
-      error: (err) => {
+      error: err => {
         this.isGoogleLoading = false;
-        this.errorMessage = err.error?.message || 'Google sign-in failed. Please try standard sign-in.';
-      }
-    });
-  }
-
-  onRegister(): void {
-    if (!this.registerData.name || !this.registerData.email || !this.registerData.password) {
-      this.errorMessage = 'Please fill all required fields';
-      return;
-    }
-
-    if (this.registerData.password !== this.registerData.password_confirmation) {
-      this.errorMessage = 'Passwords do not match';
-      return;
-    }
-
-    this.registerData.role = 'customer';
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    this.auth.register(this.registerData).subscribe({
-      next: (res) => {
-        this.isLoading = false;
-        this.successMessage = 'Account created successfully! Welcome to Yettoexplore.';
-        setTimeout(() => {
-          this.router.navigateByUrl(this.returnUrl === '/' ? '/' : this.returnUrl);
-        }, 500);
+        this.errorMessage = err?.error?.message || 'Google Sign-In failed. Please use email and password.';
       },
-      error: (err) => {
-        this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Registration failed. Please try again.';
-      }
     });
   }
 
@@ -197,15 +142,54 @@ export class AuthComponent implements OnInit {
     this.successMessage = '';
 
     this.auth.forgotPassword(this.forgotEmail).subscribe({
-      next: (res) => {
+      next: res => {
         this.isLoading = false;
         this.isForgotSuccess = true;
-        this.successMessage = `We have sent password reset instructions to ${this.forgotEmail}`;
+        if (res?.dev_reset_code) {
+          this.resetData.code = res.dev_reset_code;
+        }
+        this.successMessage = res?.message || `Verification code sent to ${this.forgotEmail}`;
       },
-      error: (err) => {
+      error: err => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Failed to send reset link. Please check your email.';
-      }
+        this.errorMessage = err?.error?.message || 'Failed to send verification code. Please check your email.';
+      },
     });
+  }
+
+  onResetPassword(): void {
+    if (!this.resetData.code || !this.resetData.password) {
+      this.errorMessage = 'Please enter the verification code and new password.';
+      return;
+    }
+
+    if (this.resetData.password !== this.resetData.password_confirmation) {
+      this.errorMessage = 'New passwords do not match.';
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.auth
+      .resetPassword({
+        email: this.forgotEmail,
+        code: this.resetData.code,
+        password: this.resetData.password,
+        password_confirmation: this.resetData.password_confirmation,
+      })
+      .subscribe({
+        next: res => {
+          this.isLoading = false;
+          this.loginData.email = this.forgotEmail;
+          this.setAuthMode('login');
+          this.successMessage = res?.message || 'Password reset successfully! Please sign in with your new password.';
+        },
+        error: err => {
+          this.isLoading = false;
+          this.errorMessage = err?.error?.message || 'Invalid or expired verification code.';
+        },
+      });
   }
 }

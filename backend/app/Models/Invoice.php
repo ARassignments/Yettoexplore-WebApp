@@ -15,7 +15,6 @@ class Invoice extends Model
         'invoice_number',
         'agency_id',
         'user_id',
-        'corporate_account_id',
         'booking_id',
         'title',
         'subtotal',
@@ -50,11 +49,6 @@ class Invoice extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function corporateAccount(): BelongsTo
-    {
-        return $this->belongsTo(CorporateAccount::class);
     }
 
     public function booking(): BelongsTo

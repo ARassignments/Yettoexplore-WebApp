@@ -26,7 +26,7 @@ return new class extends Migration
             $table->integer('total_reviews')->default(0);
             $table->boolean('is_verified')->default(true);
             $table->decimal('commission_rate', 5, 2)->default(10.00);
-            $table->enum('subscription_tier', ['free', 'starter', 'pro', 'enterprise'])->default('starter');
+            $table->string('subscription_tier', 50)->default('starter');
             $table->enum('status', ['active', 'pending', 'suspended'])->default('active');
             $table->timestamps();
         });
@@ -40,15 +40,7 @@ return new class extends Migration
             $table->enum('role', [
                 'super_admin',
                 'agency_owner',
-                'operational_manager',
-                'sales_agent',
-                'agency_agent',
-                'accountant',
-                'driver',
-                'tour_guide',
-                'corporate_client',
-                'customer'
-            ])->default('customer');
+            ])->default('agency_owner');
             $table->string('avatar')->nullable();
             $table->boolean('is_active')->default(true);
             $table->string('google_id')->nullable();

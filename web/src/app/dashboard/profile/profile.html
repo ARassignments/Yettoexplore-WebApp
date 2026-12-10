@@ -1,0 +1,188 @@
+<div class="page-header">
+  <div class="page-title">
+    <h4 class="fw-bold">Profile &amp; Account Settings</h4>
+    <h6>Manage your personal details, profile photo, and account password</h6>
+  </div>
+</div>
+
+<!-- ── CARD 1: DreamsPOS Profile (Basic Information) ── -->
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h5 class="fw-bold mb-0">Profile</h5>
+    <span class="badge bg-primary-transparent text-primary px-2 py-1 fs-11">
+      {{ auth.isSuperAdmin() ? 'Super Admin' : 'Agency Owner' }}
+    </span>
+  </div>
+  <div class="card-body profile-body">
+    <h5 class="mb-3 fs-15 fw-bold"><i class="ti ti-user text-primary me-1"></i>Basic Information</h5>
+
+    <!-- DreamsPOS Profile Picture Uploader -->
+    <div class="profile-pic-upload image-field mb-4">
+      <div class="profile-pic p-2">
+        <img [src]="avatarPreview() || 'assets/dashboard/img/profiles/avator1.jpg'"
+             class="object-fit-cover w-100 h-100 rounded-1"
+             alt="User Avatar">
+        <button type="button" class="close rounded-1" *ngIf="avatarPreview()" (click)="removeAvatar()" title="Remove Photo">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="mb-2">
+        <label class="image-upload mb-0 d-inline-flex" style="cursor: pointer;">
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onAvatarSelected($event)">
+          <div class="btn btn-primary fs-13">Change Image</div>
+        </label>
+        <p class="mt-2 mb-0 text-muted fs-12">Upload an image below 2 MB. Accepted formats: JPG, PNG, WEBP.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="saveProfile()">
+      <div class="row">
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">First Name <span class="text-danger ms-1">*</span></label>
+            <input type="text" class="form-control" [(ngModel)]="profileForm.first_name" name="first_name" required>
+          </div>
+        </div>
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-control" [(ngModel)]="profileForm.last_name" name="last_name">
+          </div>
+        </div>
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Email <span class="text-muted fs-11">(Cannot be changed)</span></label>
+            <input type="email" class="form-control bg-light" [value]="profileForm.email" disabled>
+          </div>
+        </div>
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Phone Number</label>
+            <input type="text" class="form-control" [(ngModel)]="profileForm.phone" name="phone" placeholder="+92 300 0000000">
+          </div>
+        </div>
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Designation / Title</label>
+            <input type="text" class="form-control" [(ngModel)]="profileForm.designation" name="designation" placeholder="e.g. Managing Director">
+          </div>
+        </div>
+        <div class="col-lg-6 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Account Role</label>
+            <input type="text" class="form-control bg-light" [value]="auth.isSuperAdmin() ? 'Super Admin' : 'Agency Owner'" disabled>
+          </div>
+        </div>
+
+        <!-- Agency Details (Shown for Agency Owners) -->
+        <ng-container *ngIf="auth.isAgencyOwner()">
+          <div class="col-12 mt-2 mb-3 pt-3 border-top">
+            <h5 class="mb-0 fs-15 fw-bold"><i class="ti ti-building text-primary me-1"></i>Agency Workspace Info</h5>
+          </div>
+          <div class="col-lg-6 col-sm-12">
+            <div class="mb-3">
+              <label class="form-label">Agency Name</label>
+              <input type="text" class="form-control" [(ngModel)]="profileForm.agency_name" name="agency_name">
+            </div>
+          </div>
+          <div class="col-lg-6 col-sm-12">
+            <div class="mb-3">
+              <label class="form-label">Agency City</label>
+              <input type="text" class="form-control" [(ngModel)]="profileForm.agency_city" name="agency_city">
+            </div>
+          </div>
+          <div class="col-lg-6 col-sm-12">
+            <div class="mb-3">
+              <label class="form-label">Agency Phone</label>
+              <input type="text" class="form-control" [(ngModel)]="profileForm.agency_phone" name="agency_phone">
+            </div>
+          </div>
+          <div class="col-lg-6 col-sm-12">
+            <div class="mb-3">
+              <label class="form-label">Agency Address</label>
+              <input type="text" class="form-control" [(ngModel)]="profileForm.agency_address" name="agency_address">
+            </div>
+          </div>
+        </ng-container>
+
+        <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+          <button type="button" class="btn btn-secondary shadow-none" (click)="resetProfileForm()" [disabled]="savingProfile()">Cancel</button>
+          <button type="submit" class="btn btn-primary shadow-none" [disabled]="savingProfile()">
+            <span *ngIf="savingProfile()" class="spinner-border spinner-border-sm me-1"></span>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── CARD 2: Account Security (Change Password) ── -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h5 class="fw-bold mb-0"><i class="ti ti-lock text-primary me-1"></i>Account Security &amp; Password</h5>
+  </div>
+  <div class="card-body">
+    <form (ngSubmit)="savePassword()">
+      <div class="row">
+        <div class="col-lg-4 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Current Password <span class="text-danger ms-1">*</span></label>
+            <div class="pass-group">
+              <input [type]="showCurrentPass ? 'text' : 'password'"
+                     class="pass-input form-control"
+                     [(ngModel)]="passwordForm.current_password"
+                     name="current_password"
+                     placeholder="Enter current password"
+                     required>
+              <i class="ti toggle-password"
+                 [class.ti-eye-off]="!showCurrentPass"
+                 [class.ti-eye]="showCurrentPass"
+                 (click)="showCurrentPass = !showCurrentPass"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">New Password <span class="text-danger ms-1">*</span></label>
+            <div class="pass-group">
+              <input [type]="showNewPass ? 'text' : 'password'"
+                     class="pass-input form-control"
+                     [(ngModel)]="passwordForm.new_password"
+                     name="new_password"
+                     placeholder="Min 6 characters"
+                     required>
+              <i class="ti toggle-password"
+                 [class.ti-eye-off]="!showNewPass"
+                 [class.ti-eye]="showNewPass"
+                 (click)="showNewPass = !showNewPass"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-sm-12">
+          <div class="mb-3">
+            <label class="form-label">Confirm New Password <span class="text-danger ms-1">*</span></label>
+            <div class="pass-group">
+              <input [type]="showConfirmPass ? 'text' : 'password'"
+                     class="pass-input form-control"
+                     [(ngModel)]="passwordForm.new_password_confirmation"
+                     name="new_password_confirmation"
+                     placeholder="Re-enter new password"
+                     required>
+              <i class="ti toggle-password"
+                 [class.ti-eye-off]="!showConfirmPass"
+                 [class.ti-eye]="showConfirmPass"
+                 (click)="showConfirmPass = !showConfirmPass"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 d-flex justify-content-end">
+          <button type="submit" class="btn btn-dark shadow-none" [disabled]="savingPassword()">
+            <span *ngIf="savingPassword()" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!savingPassword()" class="ti ti-shield-lock me-1"></i>Update Password
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

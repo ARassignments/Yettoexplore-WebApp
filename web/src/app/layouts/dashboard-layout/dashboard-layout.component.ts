@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, signal } from '@angular/core';
+import { RouterOutlet, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ScriptLoaderService } from '../../services/script-loader.service';
 import { StyleLoaderService } from '../../services/style-loader.service';
@@ -9,11 +9,12 @@ import { Router, NavigationStart, NavigationEnd, NavigationCancel, NavigationErr
 import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { AdminService, DashboardTab, InventorySubTab } from '../../services/admin.service';
 
 @Component({
   selector: 'app-dashboard-layout',
   standalone: true,   // false if using NgModules
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],  // ← Add this
+  imports: [CommonModule, RouterOutlet, RouterLink],
   templateUrl: './dashboard-layout.component.html',
   styleUrl: './dashboard-layout.component.css'
 })
@@ -21,7 +22,213 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
 
   isReady = false;
   isNavigating = false;
+  isSidebarCollapsed = false;
+  isMobileMenuOpen = false;
+  selectedWorkspace: 'Dashboard' | 'CMS' = 'Dashboard';
   private routerSub!: Subscription;
+
+  // Database Migrations Manager (Super Admin cPanel Helper)
+  migrationsModalOpen = signal<boolean>(false);
+  migrationsLoading = signal<boolean>(false);
+  migrationsRunning = signal<boolean>(false);
+  cacheClearing = signal<boolean>(false);
+  migrationStatus = signal<any | null>(null);
+  migrationOutput = signal<string>('');
+  migrationAlert = signal<string>('');
+  migrationAlertType = signal<'success' | 'danger' | 'info'>('info');
+
+  openMigrationsModal(): void {
+    if (!this.auth.isSuperAdmin()) return;
+    this.migrationsModalOpen.set(true);
+    this.migrationAlert.set('');
+    this.migrationOutput.set('');
+    this.loadMigrationStatus();
+  }
+
+  closeMigrationsModal(): void {
+    this.migrationsModalOpen.set(false);
+  }
+
+  loadMigrationStatus(): void {
+    this.migrationsLoading.set(true);
+    this.adminService.getMigrationStatus().subscribe({
+      next: res => {
+        if (res?.success && res.data) {
+          this.migrationStatus.set(res.data);
+        }
+        this.migrationsLoading.set(false);
+      },
+      error: err => {
+        this.migrationsLoading.set(false);
+        this.migrationAlertType.set('danger');
+        this.migrationAlert.set(err?.error?.message || 'Could not fetch migration status.');
+      },
+    });
+  }
+
+  executeMigrations(): void {
+    if (this.migrationsRunning()) return;
+    this.migrationsRunning.set(true);
+    this.migrationAlert.set('');
+
+    this.adminService.runMigrations().subscribe({
+      next: res => {
+        this.migrationsRunning.set(false);
+        if (res?.data) {
+          this.migrationStatus.set(res.data);
+        }
+        this.migrationOutput.set(res?.output || '');
+        this.migrationAlertType.set(res?.success ? 'success' : 'danger');
+        this.migrationAlert.set(res?.message || 'Migrations completed.');
+      },
+      error: err => {
+        this.migrationsRunning.set(false);
+        this.migrationOutput.set(err?.error?.output || '');
+        this.migrationAlertType.set('danger');
+        this.migrationAlert.set(err?.error?.message || 'Migration execution failed.');
+      },
+    });
+  }
+
+  executeClearCache(): void {
+    if (this.cacheClearing()) return;
+    this.cacheClearing.set(true);
+    this.migrationAlert.set('');
+
+    this.adminService.clearSystemCache().subscribe({
+      next: res => {
+        this.cacheClearing.set(false);
+        this.migrationOutput.set(res?.output || '');
+        this.migrationAlertType.set(res?.success ? 'success' : 'danger');
+        this.migrationAlert.set(res?.message || 'Caches cleared.');
+      },
+      error: err => {
+        this.cacheClearing.set(false);
+        this.migrationAlertType.set('danger');
+        this.migrationAlert.set(err?.error?.message || 'Failed to clear cache.');
+      },
+    });
+  }
+
+  toggleSidebar(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
+    if (this.isSidebarCollapsed) {
+      document.body.classList.add('mini-sidebar');
+      document.body.classList.remove('expand-menu');
+    } else {
+      document.body.classList.remove('mini-sidebar', 'expand-menu');
+    }
+  }
+
+  onSidebarMouseEnter(): void {
+    if (this.isSidebarCollapsed) {
+      document.body.classList.add('expand-menu');
+    }
+  }
+
+  onSidebarMouseLeave(): void {
+    if (this.isSidebarCollapsed) {
+      document.body.classList.remove('expand-menu');
+    }
+  }
+
+  toggleMobileSidebar(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isMobileMenuOpen = !this.isMobileMenuOpen;
+    document.documentElement.classList.toggle('menu-opened', this.isMobileMenuOpen);
+  }
+
+  closeMobileSidebar(): void {
+    this.isMobileMenuOpen = false;
+    document.documentElement.classList.remove('menu-opened');
+  }
+
+  selectWorkspace(mode: 'Dashboard' | 'CMS'): void {
+    this.selectedWorkspace = mode;
+    if (mode === 'Dashboard') {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  get isToursPage(): boolean {
+    return this.router.url.startsWith('/dashboard/tours');
+  }
+
+  get isCountriesPage(): boolean {
+    return this.router.url.startsWith('/dashboard/countries');
+  }
+
+  get isCitiesPage(): boolean {
+    return this.router.url.startsWith('/dashboard/cities');
+  }
+
+  get isDestinationsPage(): boolean {
+    return this.router.url.startsWith('/dashboard/destinations');
+  }
+
+  get isReviewsPage(): boolean {
+    return this.router.url.startsWith('/dashboard/reviews');
+  }
+
+  get isMessagesPage(): boolean {
+    return this.router.url.startsWith('/dashboard/messages');
+  }
+
+  get isTicketsPage(): boolean {
+    return this.router.url.startsWith('/dashboard/tickets');
+  }
+
+  get isSupportSettingsPage(): boolean {
+    return this.router.url.startsWith('/dashboard/support-settings');
+  }
+
+  get isMaintenancePage(): boolean {
+    return this.router.url.startsWith('/dashboard/maintenance');
+  }
+
+  get isProfilePage(): boolean {
+    return this.router.url.startsWith('/dashboard/profile');
+  }
+
+  get isSubRoutePage(): boolean {
+    return (
+      this.isToursPage ||
+      this.isCountriesPage ||
+      this.isCitiesPage ||
+      this.isDestinationsPage ||
+      this.isReviewsPage ||
+      this.isMessagesPage ||
+      this.isTicketsPage ||
+      this.isSupportSettingsPage ||
+      this.isMaintenancePage ||
+      this.isProfilePage
+    );
+  }
+
+  navigateTab(tab: DashboardTab, subTab?: InventorySubTab): void {
+    this.selectedWorkspace = 'Dashboard';
+    this.adminService.activeTab.set(tab);
+    if (subTab) {
+      this.adminService.inventorySubTab.set(subTab);
+    }
+    if (this.router.url !== '/dashboard') {
+      this.router.navigate(['/dashboard']);
+    }
+    this.closeMobileSidebar();
+  }
+
+  navigateToRoute(path: string): void {
+    this.selectedWorkspace = 'Dashboard';
+    this.router.navigate([path]);
+    this.closeMobileSidebar();
+  }
+
+  navigateToTours(): void {
+    this.navigateToRoute('/dashboard/tours');
+  }
 
   private styles = [
     'assets/dashboard/css/bootstrap.min.css',
@@ -30,6 +237,7 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'assets/dashboard/plugins/select2/css/select2.min.css',
     'assets/dashboard/plugins/daterangepicker/daterangepicker.css',
     'assets/dashboard/plugins/tabler-icons/tabler-icons.min.css',
+    'assets/dashboard/plugins/jsvectormap/css/jsvectormap.min.css',
     'assets/dashboard/plugins/fontawesome/css/fontawesome.min.css',
     'assets/dashboard/plugins/fontawesome/css/all.min.css',
     'assets/dashboard/plugins/%40simonwep/pickr/themes/nano.min.css',
@@ -37,10 +245,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   ];
 
   private scripts = [
-    'assets/dashboard/js/jquery-3.7.1.min.js',
     'assets/dashboard/js/feather.min.js',
     'assets/dashboard/js/jquery.slimscroll.min.js',
-    'assets/dashboard/js/bootstrap.bundle.min.js',
     'assets/dashboard/plugins/apexchart/apexcharts.min.js',
     'assets/dashboard/plugins/apexchart/chart-data.js',
     'assets/dashboard/plugins/chartjs/chart.min.js',
@@ -48,9 +254,11 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'assets/dashboard/js/moment.min.js',
     'assets/dashboard/plugins/daterangepicker/daterangepicker.js',
     'assets/dashboard/plugins/select2/js/select2.min.js',
+    'assets/dashboard/plugins/sweetalert/sweetalert2.all.min.js',
+    'assets/dashboard/plugins/jsvectormap/js/jsvectormap.min.js',
+    'assets/dashboard/plugins/jsvectormap/maps/world-merc.js',
     'assets/dashboard/plugins/%40simonwep/pickr/pickr.es5.min.js',
     'assets/dashboard/js/theme-colorpicker.js',
-    // 'assets/dashboard/js/rocket-loader.min.js',
   ];
 
   private initScript = [
@@ -66,7 +274,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     private ngZone: NgZone,
     private dropdownInit: DropdownInitService,
     public preloader: PreloaderService,
-    public auth: AuthService
+    public auth: AuthService,
+    public adminService: AdminService
   ) { }
 
   logout(): void {
@@ -81,6 +290,13 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
       await this.styleLoader.load(...this.styles);
       await this.scriptLoader.load(...this.scripts);
       await this.scriptLoader.load(...this.initScript);
+      // Unbind script.js duplicate sidebar toggle listeners so Angular owns collapse/mobile cleanly
+      const win = window as any;
+      const $ = win.$ || win.jQuery;
+      if ($) {
+        $(document).off('click', '#toggle_btn');
+        $(document).off('click', '#mobile_btn');
+      }
       this.dropdownInit.init(300);
     } catch (error) {
       console.error('Asset loading failed:', error);
@@ -92,9 +308,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     this.routerSub = this.router.events.subscribe(event => {
 
       if (event instanceof NavigationStart) {
+        this.dropdownInit.closeAll();
         this.cleanupPluginDOMs();
-        this.isNavigating = true;
-        this.cdr.detectChanges();
       }
 
       if (
@@ -138,45 +353,26 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   }
 
   private reloadAndReinit(): void {
-    setTimeout(async () => {
+    setTimeout(() => {
       try {
-        // Step 1 — Force reload init scripts
-        await this.scriptLoader.forceReload(...this.initScript);
-        await this.delay(150);
-
-        // Step 2 — Reinit other plugins
+        // Reinit lightweight UI plugins without wrapping #sidebar in slimScrollDiv or hijacking Angular <select>
         this.ngZone.runOutsideAngular(() => this.reinitOtherPlugins());
 
-        // Step 3 — Reinit dropdowns with retry
-        this.dropdownInit.init(200);
-
+        // Reinit Bootstrap dropdown instances for newly rendered views
+        this.dropdownInit.init(50);
       } catch (e) {
         console.warn('Reload failed:', e);
       } finally {
         this.isNavigating = false;
         this.cdr.detectChanges();
       }
-    }, 300);
+    }, 50);
   }
 
   private reinitOtherPlugins(): void {
     try {
       const win = window as any;
-      const $ = win.$ || win.jQuery;
-      if (!$) return;
-
       if (win.feather) win.feather.replace();
-
-      if ($.fn.select2) {
-        $('select:not(.select2-hidden-accessible)').each(function (this: any) {
-          try { $(this).select2(); } catch (e) { }
-        });
-      }
-
-      if ($.fn.slimScroll) {
-        try { $('#sidebar').slimScroll({ height: 'auto', size: '5px' }); }
-        catch (e) { }
-      }
 
       document.querySelectorAll('[data-bs-toggle="tooltip"]')
         .forEach((el: any) => {
@@ -186,13 +382,6 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
             new win.bootstrap.Tooltip(el);
           } catch (e) { }
         });
-
-      if ($.fn.daterangepicker) {
-        $('[data-daterangepicker]').each(function (this: any) {
-          try { $(this).daterangepicker({ opens: 'left' }); } catch (e) { }
-        });
-      }
-
     } catch (e) {
       console.warn('Plugin reinit warning:', e);
     }
@@ -204,6 +393,9 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.documentElement.removeAttribute('data-layout-mode');
+    document.documentElement.classList.remove('menu-opened');
+    document.body.classList.remove('mini-sidebar', 'expand-menu');
+    this.dropdownInit.destroy();
     this.cleanupPluginDOMs();
     if (this.routerSub) this.routerSub.unsubscribe();
     this.styleLoader.remove(...this.styles);

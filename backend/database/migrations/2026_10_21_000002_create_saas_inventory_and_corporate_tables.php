@@ -153,7 +153,7 @@ return new class extends Migration
             $table->decimal('tax_amount', 12, 2)->default(0.00);
             $table->decimal('discount_amount', 12, 2)->default(0.00);
             $table->decimal('total_amount', 12, 2);
-            $table->string('currency', 3)->default('PKR');
+            $table->string('currency', 3)->default('USD');
             $table->date('due_date');
             $table->enum('status', ['unpaid', 'paid', 'partially_paid', 'overdue', 'cancelled'])->default('unpaid');
             $table->string('payment_method')->nullable();

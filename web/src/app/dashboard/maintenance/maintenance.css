@@ -1,0 +1,64 @@
+.maint-hero-card {
+  background: #ffffff;
+  border: 1px solid #d1fae5;
+  border-left: 5px solid #10b981;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: all 0.2s ease;
+}
+
+.maint-hero-card.is-active {
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+  background: linear-gradient(135deg, #fff5f5 0%, #ffffff 70%);
+}
+
+.maint-hero-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: #ecfdf5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.maint-hero-icon.is-active {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.maint-preview-box {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.maint-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(254, 159, 67, 0.16);
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.maint-preview-time {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #334155;
+}

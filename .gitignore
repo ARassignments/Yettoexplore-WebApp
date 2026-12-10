@@ -13,10 +13,13 @@ yarn-error.log
 
 # Backend
 backend/vendor/
+backend/vendor.zip
 backend/.env
 backend/.env.backup
 backend/.env.production
 backend/storage/*.key
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
 
 
 # IDEs and editors
@@ -37,7 +40,7 @@ backend/storage/*.key
 .history/*
 
 # Miscellaneous
-/.angular/cache
+.angular/
 .sass-cache/
 /connect.lock
 /coverage

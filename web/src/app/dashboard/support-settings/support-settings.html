@@ -1,0 +1,155 @@
+<div class="page-header">
+  <div class="add-item d-flex">
+    <div class="page-title">
+      <h4>Support Settings &amp; Legal CMS</h4>
+      <h6>Manage global contact channels, branding credits, and platform legal policies</h6>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Switcher -->
+<div class="ss-tab-bar mb-4">
+  <button type="button" class="ss-tab-btn" [class.active]="activeTab() === 'support'" (click)="activeTab.set('support')">
+    <i class="ti ti-headset"></i>
+    <span>Support &amp; Platform Branding</span>
+  </button>
+  <button type="button" class="ss-tab-btn" [class.active]="activeTab() === 'legal'" (click)="activeTab.set('legal')">
+    <i class="ti ti-file-certificate"></i>
+    <span>Legal Policies CMS</span>
+  </button>
+</div>
+
+<!-- TAB 1: Support & Platform Branding -->
+<div *ngIf="activeTab() === 'support'" class="card border-0 shadow-sm rounded-3">
+  <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="ti ti-headset text-primary me-2"></i>Contact Channels &amp; Branding</h6>
+      <small class="text-muted">Served dynamically via <code>/api/v1/support-info</code> across the website and help sections.</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm px-3" (click)="saveSupport()" [disabled]="savingSupport() || loadingSupport()">
+      <span *ngIf="savingSupport()" class="spinner-border spinner-border-sm me-1"></span>
+      <i *ngIf="!savingSupport()" class="ti ti-device-floppy me-1"></i>Save Support Settings
+    </button>
+  </div>
+  <div class="card-body p-4">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold fs-13">Platform / Brand Name <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.brand_name" placeholder="Yet To Explore">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold fs-13">Tagline</label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.tagline" placeholder="Curated Travel Packages &amp; Multi-Agency Booking Platform">
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold fs-13">Support Email <span class="text-danger">*</span></label>
+        <input type="email" class="form-control" [(ngModel)]="supportForm.support_email" placeholder="support@yettoexplore.com">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold fs-13">Support Phone</label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.support_phone" placeholder="+92 300 0000000">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold fs-13">WhatsApp Number</label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.whatsapp_number" placeholder="+92 300 0000000">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold fs-13">Office Address</label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.office_address" placeholder="Blue Area, Islamabad, Pakistan">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold fs-13">Support Working Hours</label>
+        <input type="text" class="form-control" [(ngModel)]="supportForm.office_hours" placeholder="Mon – Sat, 9:00 AM – 7:00 PM (PKT)">
+      </div>
+
+      <div class="col-12 pt-2 border-top">
+        <h6 class="fw-bold fs-13 text-dark mb-3"><i class="ti ti-brand-instagram text-primary me-1"></i>Social Media &amp; Footer Credit</h6>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold fs-12">Facebook URL</label>
+            <input type="url" class="form-control form-control-sm" [(ngModel)]="supportForm.facebook_url" placeholder="https://facebook.com/...">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold fs-12">Instagram URL</label>
+            <input type="url" class="form-control form-control-sm" [(ngModel)]="supportForm.instagram_url" placeholder="https://instagram.com/...">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold fs-12">YouTube URL</label>
+            <input type="url" class="form-control form-control-sm" [(ngModel)]="supportForm.youtube_url" placeholder="https://youtube.com/...">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold fs-12">Footer / Developer Credit</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="supportForm.footer_credit" placeholder="Powered by Yet To Explore">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Legal Policies CMS -->
+<div *ngIf="activeTab() === 'legal'" class="card border-0 shadow-sm rounded-3">
+  <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="ti ti-file-certificate text-primary me-2"></i>Platform Legal Policies</h6>
+      <small class="text-muted">
+        Served via <code>/api/v1/legal-content</code>
+        <span *ngIf="legalForm.last_updated"> • Last updated {{ legalForm.last_updated | date:'medium' }}</span>
+      </small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm px-3" (click)="saveLegal()" [disabled]="savingLegal() || loadingLegal()">
+      <span *ngIf="savingLegal()" class="spinner-border spinner-border-sm me-1"></span>
+      <i *ngIf="!savingLegal()" class="ti ti-device-floppy me-1"></i>Save Legal Policies
+    </button>
+  </div>
+  <div class="card-body p-4">
+    <div class="row g-4">
+      <div class="col-12">
+        <div class="ss-legal-box">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold fs-13">Terms &amp; Conditions Heading <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="legalForm.terms_title">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold fs-13">Terms &amp; Conditions Content <span class="text-danger">*</span></label>
+              <textarea rows="6" class="form-control" [(ngModel)]="legalForm.terms_content"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="ss-legal-box">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold fs-13">Privacy Policy Heading <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="legalForm.privacy_title">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold fs-13">Privacy Policy Content <span class="text-danger">*</span></label>
+              <textarea rows="6" class="form-control" [(ngModel)]="legalForm.privacy_content"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="ss-legal-box">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold fs-13">Refund &amp; Cancellation Heading <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="legalForm.refund_title">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold fs-13">Refund &amp; Cancellation Policy Content <span class="text-danger">*</span></label>
+              <textarea rows="5" class="form-control" [(ngModel)]="legalForm.refund_content"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

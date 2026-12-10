@@ -350,7 +350,7 @@ export const MOCK_USER: User = {
   email: 'traveler@yettoexplore.com',
   phone: '+92 300 9876543',
   avatar: 'assets/user/img/team/team-1.jpg',
-  role: 'customer',
+  role: 'agency_owner',
   created_at: '2026-09-01',
   updated_at: '2026-09-10'
 };

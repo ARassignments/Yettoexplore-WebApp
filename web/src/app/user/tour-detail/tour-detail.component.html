@@ -1,197 +1,1002 @@
-<div *ngIf="isLoading" class="text-center py-5 my-5">
+<!-- Loading State -->
+<div *ngIf="isLoading()" class="text-center py-5 my-5">
     <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-    <p class="text-muted mt-3">Loading tour itinerary & availability...</p>
+    <p class="text-muted mt-3">Loading tour itinerary &amp; availability...</p>
 </div>
 
-<div *ngIf="!isLoading && tour" class="tour-detail-page pb-80">
-    
-    <!-- Hero Banner & Gallery Section -->
-    <div class="position-relative bg-dark text-white pt-100 pb-80" 
-         [style.background-image]="'linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url(' + tour.cover_image + ')'"
-         style="background-size: cover; background-position: center;">
-        <div class="container container-1440">
-            <div class="row align-items-end">
+<!-- Not Found State -->
+<div *ngIf="!isLoading() && notFound()" class="container py-5 my-5 text-center">
+    <div class="bg-white rounded-4 shadow-sm p-5 border mx-auto" style="max-width: 560px;">
+        <i class="hgi hgi-stroke hgi-rounded hgi-compass-01 fs-48 text-muted mb-3 d-block"></i>
+        <h3 class="togo-section-title mb-2">Tour Package Not Found</h3>
+        <p class="text-muted mb-4">This tour package may have been archived or moved. Explore our active destinations below.</p>
+        <a routerLink="/tours" class="togo-btn-primary py-2 px-4">Back to All Tours</a>
+    </div>
+</div>
+
+<!-- Tour Detail Content -->
+<div *ngIf="!isLoading() && tour() as t" class="tour-detail-page pb-80">
+
+    <!-- ── POLISHED TOUR DETAIL HERO HEADER (Togo Theme) ── -->
+    <div class="td4-hero-banner position-relative text-white"
+         [style.background-image]="'linear-gradient(180deg, rgba(10, 14, 26, 0.58) 0%, rgba(10, 14, 26, 0.84) 100%), url(' + (t.cover_image || 'assets/user/img/tour/tour-1.jpg') + ')'">
+        <div class="container container-1440 position-relative z-index-1">
+            <!-- Breadcrumb Trail -->
+            <nav class="td4-breadcrumb mb-20" aria-label="Breadcrumb">
+                <a routerLink="/">Home</a>
+                <span class="td4-bc-sep">/</span>
+                <a routerLink="/tours">Tours</a>
+                <span class="td4-bc-sep">/</span>
+                <span class="td4-bc-current">{{ t.destination?.name || t.title }}</span>
+            </nav>
+
+            <div class="row align-items-end g-4">
                 <div class="col-lg-8">
-                    <div class="d-flex gap-2 mb-3 flex-wrap">
-                        <span class="badge bg-primary rounded-pill px-3 py-2"><i class="hgi hgi-stroke hgi-rounded hgi-time-quarter-past me-1"></i> {{ tour.duration_days }} Days / {{ tour.duration_nights }} Nights</span>
-                        <span class="badge bg-white text-dark rounded-pill px-3 py-2"><i class="hgi hgi-stroke hgi-rounded hgi-compass-01 me-1"></i> {{ tour.difficulty_level | uppercase }}</span>
-                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold"><i class="hgi hgi-stroke hgi-rounded hgi-star me-1"></i> {{ tour.rating }} ({{ tour.reviews_count }} Reviews)</span>
+                    <!-- Glass Badges -->
+                    <div class="d-flex gap-2 mb-18 flex-wrap">
+                        <span class="td4-hero-pill td4-pill-accent">
+                            <i class="hgi hgi-stroke hgi-rounded hgi-time-quarter-past me-1"></i>
+                            {{ t.duration_days }} Days / {{ t.duration_nights }} Nights
+                        </span>
+                        <span class="td4-hero-pill">
+                            <i class="hgi hgi-stroke hgi-rounded hgi-compass-01 me-1"></i>
+                            {{ difficultyLabel }}
+                        </span>
+                        <span *ngIf="t.category" class="td4-hero-pill">
+                            {{ t.category }}
+                        </span>
+                        <span class="td4-hero-pill td4-pill-rating">
+                            &#9733; {{ t.rating || '4.9' }} ({{ t.reviews_count ?? 0 }} Reviews)
+                        </span>
                     </div>
-                    <h1 class="display-5 fw-bold text-white mb-3">{{ tour.title }}</h1>
-                    <p class="fs-18 text-white-50 mb-0"><i class="hgi hgi-stroke hgi-rounded hgi-location-01 me-2 text-primary"></i> Departure Hub: {{ tour.meeting_point }}</p>
+
+                    <h1 class="td4-hero-title mb-18">{{ t.title }}</h1>
+
+                    <div class="td4-hero-meta d-flex flex-wrap gap-4">
+                        <span *ngIf="t.destination?.name">
+                            <i class="hgi hgi-stroke hgi-rounded hgi-location-01 me-1"></i>
+                            {{ t.destination.name }}<span *ngIf="t.destination.country">, {{ t.destination.country }}</span>
+                        </span>
+                        <span>
+                            <i class="hgi hgi-stroke hgi-rounded hgi-navigation-03 me-1"></i>
+                            Departure: {{ t.meeting_point || 'City Hub Departure' }}
+                        </span>
+                        <span>
+                            <i class="hgi hgi-stroke hgi-rounded hgi-user-group me-1"></i>
+                            Max {{ maxGroupSize }} Travelers
+                        </span>
+                    </div>
                 </div>
-                <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
-                    <span class="fs-14 text-white-50 d-block">Starting from</span>
-                    <span class="fs-36 fw-bold text-primary font-bebas">${{ tour.discount_price || tour.base_price }}</span>
-                    <span *ngIf="tour.discount_price" class="fs-18 text-white-50 text-decoration-line-through ms-2">${{ tour.base_price }}</span>
+
+                <!-- Frosted Glass Price Card -->
+                <div class="col-lg-4 d-flex justify-content-lg-end">
+                    <div class="td4-hero-price-box">
+                        <span class="td4-hero-price-label">Starting from (USD)</span>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <span class="td4-hero-price-val">${{ (t.discount_price || t.base_price) | number }}</span>
+                            <span class="td4-hero-price-unit">/ person</span>
+                        </div>
+                        <span *ngIf="t.discount_price && t.discount_price < t.base_price" class="td4-hero-price-old">
+                            Was ${{ t.base_price | number }} &bull; Save {{ discountPercent() }}%
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Main Content & Sticky Booking Widget -->
-    <div class="container container-1440 mt-50">
-        <div class="row g-4">
-            
-            <!-- Left Column: Details, Itinerary, Inclusions -->
-            <div class="col-lg-8">
-                
-                <!-- Overview Card -->
-                <div class="togo-contact-wrapper p-4 p-md-5 mb-40 bg-white rounded-4 shadow-sm">
-                    <h4 class="togo-section-title fs-24 mb-3"><i class="hgi hgi-stroke hgi-rounded hgi-compass-01 text-primary me-2"></i> Tour Overview</h4>
-                    <p class="text-secondary fs-16 leading-relaxed mb-4">{{ tour.overview }}</p>
-                    
-                    <!-- Host Agency Badge -->
-                    <div *ngIf="tour.agency" class="p-3 rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-3 bg-light border">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-dark text-white rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                                <i class="hgi hgi-stroke hgi-rounded hgi-briefcase-02 text-primary fs-20"></i>
-                            </div>
-                            <div>
-                                <h6 class="mb-0 fw-bold">{{ tour.agency.company_name }}</h6>
-                                <span class="fs-13 text-muted">Verified Travel Operator &bull; <i class="hgi hgi-stroke hgi-rounded hgi-star text-warning"></i> {{ tour.agency.rating }}</span>
-                            </div>
-                        </div>
-                        <span class="badge bg-success text-white px-3 py-2 rounded-pill"><i class="hgi hgi-stroke hgi-rounded hgi-shield-tick me-1"></i> Guaranteed Departure</span>
-                    </div>
-                </div>
+    <!-- ── TOGO tour-details-4.html BODY SECTIONS ── -->
+    <div class="togo-tour-details-sec pt-50 pb-60">
+        <div class="container container-1440">
 
-                <!-- Itinerary Timeline -->
-                <div *ngIf="tour.itineraries && tour.itineraries.length > 0" class="togo-contact-wrapper p-4 p-md-5 mb-40 bg-white rounded-4 shadow-sm">
-                    <h4 class="togo-section-title fs-24 mb-4"><i class="hgi hgi-stroke hgi-rounded hgi-calendar-03 text-primary me-2"></i> Day-by-Day Itinerary</h4>
-                    <div class="itinerary-timeline">
-                        <div *ngFor="let item of tour.itineraries" class="itinerary-item mb-4 pb-3 position-relative ps-4 border-start border-2 border-primary">
-                            <div class="position-absolute top-0 start-0 translate-middle bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fs-12 fw-bold" style="width: 24px; height: 24px;">
-                                {{ item.day_number }}
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                                <h5 class="fw-bold mb-0 fs-16">Day {{ item.day_number }}: {{ item.title }}</h5>
-                                <span *ngIf="item.meal_plan" class="badge bg-light text-dark border">{{ item.meal_plan }}</span>
-                            </div>
-                            <p class="text-secondary fs-15 mb-2">{{ item.description }}</p>
-                            <div *ngIf="item.hotel_name" class="fs-13 text-muted">
-                                <i class="hgi hgi-stroke hgi-rounded hgi-building-03 text-primary me-1"></i> Night Stay: <strong>{{ item.hotel_name }}</strong>
+            <!-- Top Title, Rating, Location & Share/Save Bar (tour-details-4.html) -->
+            <div class="togo-tour-details-top mb-25">
+                <div class="row align-items-center">
+                    <div class="col-lg-8">
+                        <div class="togo-tour-details-top-left">
+                            <h4 class="togo-tour-details-top-title">{{ t.title }}</h4>
+                            <div class="togo-tour-2-card-review-box d-flex align-items-center flex-wrap gap-3 mb-10">
+                                <div class="togo-tour-card-review">
+                                    <span class="togo-tour-card-rating">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" fill="none">
+                                            <path d="M8.14444 1.1255C7.86859 0.624834 7.13922 0.624834 6.86337 1.1255C6.7131 1.39824 6.56892 1.67464 6.43102 1.95452C5.99678 2.83586 5.62475 3.75175 5.3205 4.69678C5.21642 5.02005 4.90717 5.24456 4.55323 5.25396C3.71798 5.27613 2.88426 5.34486 2.05751 5.46154C1.82139 5.49487 1.58653 5.53196 1.35299 5.57276C0.77229 5.67422 0.554393 6.33631 0.966756 6.7398C1.06082 6.83184 1.15568 6.92312 1.25133 7.01361C1.96657 7.6903 2.72579 8.32337 3.52443 8.90839C3.79989 9.11016 3.91312 9.45632 3.80784 9.77228C3.47801 10.7622 3.22274 11.7847 3.04848 12.8337C3.01353 13.0441 2.98184 13.2555 2.95346 13.4679C2.87786 14.0339 3.48427 14.4336 4.01063 14.1638C4.19851 14.0675 4.38474 13.9685 4.56925 13.8669C5.4158 13.401 6.22628 12.8802 6.99559 12.3096C7.29418 12.0881 7.71363 12.0881 8.01222 12.3096C8.78154 12.8802 9.59201 13.401 10.4386 13.8669C10.6231 13.9685 10.8093 14.0675 10.9972 14.1638C11.5235 14.4336 12.13 14.0339 12.0543 13.4679C12.026 13.2555 11.9943 13.0441 11.9593 12.8337C11.7851 11.7847 11.5298 10.7622 11.2 9.77228C11.0947 9.45632 11.2079 9.11016 11.4834 8.90839C12.282 8.32337 13.0412 7.6903 13.7565 7.01361C13.8521 6.92312 13.947 6.83184 14.0411 6.7398C14.4534 6.3363 14.2355 5.67422 13.6548 5.57276C13.4213 5.53196 13.1864 5.49487 12.9503 5.46154C12.1236 5.34486 11.2898 5.27613 10.4546 5.25396C10.1006 5.24456 9.79139 5.02005 9.68732 4.69678C9.38306 3.75175 9.01104 2.83586 8.57679 1.95452C8.43889 1.67464 8.29472 1.39824 8.14444 1.1255Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                        </svg>
+                                        {{ t.rating || '4.9' }}
+                                    </span>
+                                    <span class="togo-tour-card-rating-count">({{ t.reviews_count ?? 0 }})</span>
+                                </div>
+                                <h5 class="togo-tour-card-meta mb-0">
+                                    {{ t.destination?.name || 'Pakistan' }}<span *ngIf="t.destination?.country">, {{ t.destination.country }}</span>
+                                </h5>
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <!-- Inclusions & Exclusions -->
-                <div class="togo-contact-wrapper p-4 p-md-5 mb-40 bg-white rounded-4 shadow-sm">
-                    <h4 class="togo-section-title fs-24 mb-4"><i class="hgi hgi-stroke hgi-rounded hgi-ticket-02 text-primary me-2"></i> Inclusions & Exclusions</h4>
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <h6 class="fw-bold text-success mb-3"><i class="hgi hgi-stroke hgi-rounded hgi-checkmark-circle-02 me-2"></i> Included in Price</h6>
-                            <ul class="list-unstyled mb-0">
-                                <li *ngFor="let inc of tour.inclusions" class="mb-2 fs-14 text-secondary d-flex align-items-start">
-                                    <i class="hgi hgi-stroke hgi-rounded hgi-checkmark-circle-02 text-success mt-1 me-2"></i> <span>{{ inc }}</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <div class="col-md-6">
-                            <h6 class="fw-bold text-danger mb-3"><i class="hgi hgi-stroke hgi-rounded hgi-cancel-01 me-2"></i> Not Included</h6>
-                            <ul class="list-unstyled mb-0">
-                                <li *ngFor="let exc of tour.exclusions" class="mb-2 fs-14 text-secondary d-flex align-items-start">
-                                    <i class="hgi hgi-stroke hgi-rounded hgi-cancel-01 text-danger mt-1 me-2"></i> <span>{{ exc }}</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Right Column: Sticky Booking Box (Template Style) -->
-            <div class="col-lg-4">
-                <div class="togo-contact-wrapper p-4 bg-white rounded-4 shadow-sm sticky-top" style="top: 100px; z-index: 10;">
-                    
-                    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
-                        <div>
-                            <span class="fs-12 text-muted d-block text-uppercase">Price / Person</span>
-                            <span class="fs-28 fw-bold text-primary font-bebas">${{ unitPrice }}</span>
-                            <span *ngIf="tour.discount_price" class="text-muted text-decoration-line-through fs-14 ms-1">${{ tour.base_price }}</span>
-                        </div>
-                        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="hgi hgi-stroke hgi-rounded hgi-flash me-1"></i> Instant Confirmation</span>
-                    </div>
-
-                    <!-- Step 1: Select Departure Batch -->
-                    <div class="togo-contact-input mb-20">
-                        <label class="fw-bold fs-14"><i class="hgi hgi-stroke hgi-rounded hgi-calendar-03 text-primary me-1"></i> Departure Date <span class="text-danger">*</span></label>
-                        <div class="togo-tour-grid-select-wrap">
-                            <div class="togo-tour-grid-select">
-                                <select class="wide w-100 p-2 rounded-3 border" [(ngModel)]="selectedBatchId">
-                                    <option *ngFor="let batch of tour.batches" [ngValue]="batch.id">
-                                        {{ batch.start_date | date:'mediumDate' }} &rarr; {{ batch.end_date | date:'mediumDate' }} ({{ batch.available_seats }} Seats Left)
-                                    </option>
-                                </select>
+                    <div class="col-lg-4">
+                        <div class="togo-tour-details-top-right text-lg-end d-flex align-items-center justify-content-lg-end gap-2">
+                            <span *ngIf="shareNotice()" class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fs-12">{{ shareNotice() }}</span>
+                            <div class="togo-tour-details-top-share">
+                                <a href="javascript:void(0);" (click)="shareTour()" title="Share Tour Link">
+                                    <span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 22 22" fill="none">
+                                            <path d="M8.70834 11C8.70834 12.2656 7.68232 13.2917 6.41667 13.2917C5.15102 13.2917 4.125 12.2656 4.125 11C4.125 9.73433 5.15102 8.70831 6.41667 8.70831C7.68232 8.70831 8.70834 9.73433 8.70834 11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M13.2904 5.95831L8.70703 9.16665" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M13.2904 16.0417L8.70703 12.8334" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M17.8763 16.9584C17.8763 18.224 16.8503 19.25 15.5846 19.25C14.319 19.25 13.293 18.224 13.293 16.9584C13.293 15.6927 14.319 14.6667 15.5846 14.6667C16.8503 14.6667 17.8763 15.6927 17.8763 16.9584Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M17.8763 5.04167C17.8763 6.30732 16.8503 7.33334 15.5846 7.33334C14.319 7.33334 13.293 6.30732 13.293 5.04167C13.293 3.77602 14.319 2.75 15.5846 2.75C16.8503 2.75 17.8763 3.77602 17.8763 5.04167Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </span>
+                                </a>
+                                <button type="button" (click)="toggleWishlist()" [title]="isWishlisted() ? 'Saved' : 'Save Tour'">
+                                    <span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 22 22" [attr.fill]="isWishlisted() ? '#FD4621' : 'none'">
+                                            <path d="M7.10417 3.20831C4.69943 3.20831 2.75 5.27958 2.75 7.83461C2.75 12.9479 11 18.7916 11 18.7916C11 18.7916 19.25 12.9479 19.25 7.83461C19.25 4.66925 17.3006 3.20831 14.8958 3.20831C13.1908 3.20831 11.7147 4.24958 11 5.76627C10.2853 4.24958 8.8092 3.20831 7.10417 3.20831Z"
+                                                  [attr.stroke]="isWishlisted() ? '#FD4621' : 'currentColor'"
+                                                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </span>
+                                </button>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Step 2: Passenger Counters -->
-                    <div class="mb-20">
-                        <label class="fw-bold fs-14 mb-2 d-block"><i class="hgi hgi-stroke hgi-rounded hgi-user-group text-primary me-1"></i> Number of Travelers</label>
-                        
-                        <!-- Adults -->
-                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                            <div>
-                                <span class="fw-semibold fs-14 d-block">Adults</span>
-                                <span class="fs-12 text-muted">${{ unitPrice }} / person</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px;" (click)="decrementAdults()">-</button>
-                                <span class="fw-bold px-2">{{ adultsCount }}</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px;" (click)="incrementAdults()">+</button>
-                            </div>
-                        </div>
-
-                        <!-- Children -->
-                        <div class="d-flex justify-content-between align-items-center py-2">
-                            <div>
-                                <span class="fw-semibold fs-14 d-block">Children (under 10)</span>
-                                <span class="fs-12 text-muted">${{ childUnitPrice }} / child</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px;" (click)="decrementChildren()">-</button>
-                                <span class="fw-bold px-2">{{ childrenCount }}</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px;" (click)="incrementChildren()">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Step 3: Add-on Services -->
-                    <div class="mb-20">
-                        <label class="fw-bold fs-14 mb-2 d-block"><i class="hgi hgi-stroke hgi-rounded hgi-plus text-primary me-1"></i> Optional Add-ons</label>
-                        <div *ngFor="let addon of selectedAddons" class="togo-from-checkbox py-1 mb-2">
-                            <input type="checkbox" [id]="'addon-' + addon.id" [(ngModel)]="addon.selected">
-                            <label [for]="'addon-' + addon.id" class="fs-13 d-flex justify-content-between w-100">
-                                <span>{{ addon.name }}</span>
-                                <span class="fw-bold text-primary ms-2">+${{ addon.price }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Step 4: Total & Book Button -->
-                    <div class="bg-light p-3 rounded-3 mb-20 border">
-                        <div class="d-flex justify-content-between fs-14 mb-1">
-                            <span class="text-muted">Total Reservation:</span>
-                            <span class="fw-bold fs-20 text-dark font-bebas">${{ totalPrice }}</span>
-                        </div>
-                        <span class="fs-11 text-muted d-block"><i class="hgi hgi-stroke hgi-rounded hgi-shield-tick text-success me-1"></i> Free cancellation within 48h</span>
-                    </div>
-
-                    <button type="button" 
-                            class="togo-btn-primary w-100 py-3 text-center d-flex align-items-center justify-content-center"
-                            (click)="onProceedToBooking()">
-                        <i class="hgi hgi-stroke hgi-rounded hgi-credit-card me-2"></i> Book This Tour Now
-                    </button>
-
-                    <div *ngIf="!auth.isAuthenticated()" class="text-center mt-3 fs-12 text-muted">
-                        Already have an account? <a routerLink="/auth" class="text-primary fw-bold">Sign In</a>
                     </div>
                 </div>
             </div>
 
+            <!-- Photo Gallery Mosaic (tour-details-4.html .togo-tour-details-4) -->
+            <div class="togo-tour-details-4 mb-40" *ngIf="galleryPhotos() as photos">
+                <div class="row gx-10">
+                    <div class="col-lg-7">
+                        <div class="togo-tour-details-gallery-thumb td4-main-photo mb-10" (click)="openGallery(0)">
+                            <img [src]="photos[0]" [alt]="t.title" class="w-100 h-100 object-fit-cover">
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="togo-tour-details-gallery-4 td4-side-photo mb-10" (click)="openGallery(1)">
+                            <img [src]="photos[1] || photos[0]" [alt]="t.title" class="w-100 h-100 object-fit-cover">
+                        </div>
+                        <div class="togo-tour-details-gallery-4 td4-side-photo p-relative mb-10" (click)="openGallery(2)">
+                            <img [src]="photos[2] || photos[0]" [alt]="t.title" class="w-100 h-100 object-fit-cover">
+                            <div class="togo-tour-details-gallery-btn">
+                                <a href="javascript:void(0);" (click)="openGallery(0); $event.stopPropagation()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 22 22" fill="none">
+                                        <path d="M5.95703 7.33333C5.95703 8.34586 6.77784 9.16667 7.79036 9.16667C8.80289 9.16667 9.6237 8.34586 9.6237 7.33333C9.6237 6.32081 8.80289 5.5 7.79036 5.5C6.77784 5.5 5.95703 6.32081 5.95703 7.33333Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M19.1845 9.15727C13.1243 8.32533 7.89928 12.8243 8.25118 18.7916" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M2.75 11.9768C5.29775 11.624 7.58528 12.8557 8.8216 14.8187" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M2.75 11C2.75 7.11091 2.75 5.16637 3.95818 3.95818C5.16637 2.75 7.11091 2.75 11 2.75C14.8891 2.75 16.8336 2.75 18.0418 3.95818C19.25 5.16637 19.25 7.11091 19.25 11C19.25 14.8891 19.25 16.8336 18.0418 18.0418C16.8336 19.25 14.8891 19.25 11 19.25C7.11091 19.25 5.16637 19.25 3.95818 18.0418C2.75 16.8336 2.75 14.8891 2.75 11Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    All photos ({{ photos.length }})
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main 2-Column Content & Booking Sidebar -->
+            <div class="togo-tour-details-main-wrapper">
+                <div class="row g-4">
+
+                    <!-- Left Column: Togo tour-details-4.html Sections -->
+                    <div class="col-lg-8">
+                        <div class="togo-tour-details-box">
+
+                            <!-- Overview + 6 Quick-Fact Icons -->
+                            <div class="togo-tour-details-content">
+                                <h4 class="togo-tour-details-title mb-22">Overview</h4>
+                                <div class="togo-tour-details-about mb-20">
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <ul>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 28 28" fill="none">
+                                                            <path d="M13.9987 7V14L9.33203 16.3333" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                            <circle cx="14" cy="14" r="10.5" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Duration: <i>{{ t.duration_days }} days / {{ t.duration_nights }} nights</i>
+                                                    </span>
+                                                </li>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 23 23" fill="none">
+                                                            <path d="M11.25 21.75L20.7366 16.8402C21.1047 16.6497 21.2888 16.5544 21.4231 16.4141C21.542 16.29 21.6322 16.1412 21.6875 15.978C21.75 15.7936 21.75 15.5861 21.75 15.1713C21.75 13.1772 21.75 8.99646 21.75 6.03818M11.25 21.75L1.76336 16.8402C1.39526 16.6497 1.2112 16.5544 1.07685 16.4141C0.958029 16.29 0.867778 16.1412 0.812501 15.978C0.75 15.7936 0.75 15.5852 0.75 15.1684V6.03818M11.25 21.75C11.25 21.75 11.25 15.306 11.25 11.177M21.75 6.03818C17.6495 8.045 15.3505 9.17014 11.25 11.177M21.75 6.03818C19.6997 4.97708 18.5503 4.38216 16.5 3.32105M0.75 6.03818L10.3967 1.04554C10.7092 0.883794 10.8655 0.802921 11.0298 0.77112C11.1753 0.74296 11.3247 0.74296 11.4702 0.77112C11.6345 0.802921 11.7904 0.883599 12.1022 1.04496C13.1939 1.60998 15.1108 2.60208 16.5 3.32105M0.75 6.03818C0.75 6.03818 3.94975 7.60416 6 8.60757M11.25 11.177C9.19975 10.1735 8.05025 9.61098 6 8.60757M6 8.60757C10.1005 6.54305 12.3995 5.38556 16.5 3.32105M6 8.60757C6 9.61098 6 10.1735 6 11.177" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Tour Type: <i>{{ t.category || 'Guided Tour' }}</i>
+                                                    </span>
+                                                </li>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 28 28" fill="none">
+                                                            <circle cx="14" cy="8.75" r="3.5" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                            <path d="M22.75 23.9167C22.1954 13.0278 5.80461 13.0278 5.25 23.9167" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Difficulty: <i>{{ difficultyLabel }}</i>
+                                                    </span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <ul>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 28 28" fill="none">
+                                                            <path d="M19.8333 22.75C19.8333 20.817 17.2217 19.25 14 19.25C10.7783 19.25 8.16667 20.817 8.16667 22.75M24.5 19.2504C24.5 17.8152 23.0602 16.5818 21 16.0417M3.5 19.2504C3.5 17.8152 4.93978 16.5818 7 16.0417M21 11.3588C21.716 10.7179 22.1667 9.78658 22.1667 8.75C22.1667 6.817 20.5997 5.25 18.6667 5.25C17.7703 5.25 16.9525 5.587 16.3333 6.14121M7 11.3588C6.28396 10.7179 5.83333 9.78658 5.83333 8.75C5.83333 6.817 7.40034 5.25 9.33333 5.25C10.2297 5.25 11.0475 5.587 11.6667 6.14121M14 15.75C12.067 15.75 10.5 14.183 10.5 12.25C10.5 10.317 12.067 8.75 14 8.75C15.933 8.75 17.5 10.317 17.5 12.25C17.5 14.183 15.933 15.75 14 15.75Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Group size: <i>Up to {{ maxGroupSize }} people</i>
+                                                    </span>
+                                                </li>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 23 23" fill="none">
+                                                            <path d="M11.25 21.75C17.049 21.75 21.75 17.049 21.75 11.25C21.75 5.45101 17.049 0.75 11.25 0.75M11.25 21.75C5.45101 21.75 0.75 17.049 0.75 11.25C0.75 5.45101 5.45101 0.75 11.25 0.75M11.25 21.75C14.4717 21.75 15.8482 15.7265 15.8482 11.25C15.8482 6.77354 14.4717 0.75 11.25 0.75M11.25 21.75C8.02834 21.75 6.6521 15.7264 6.6521 11.25C6.6521 6.77359 8.02834 0.75 11.25 0.75M1.33319 7.74997C9.07859 7.74997 13.4211 7.74997 21.1665 7.74997M1.33319 14.75C9.07859 14.75 13.4211 14.75 21.1665 14.75" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Live guide: <i>English, Urdu</i>
+                                                    </span>
+                                                </li>
+                                                <li>
+                                                    <span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="22" viewBox="0 0 16 23" fill="none">
+                                                            <path d="M12.75 0.75H2.75C1.64543 0.75 0.75 1.6902 0.75 2.85V19.65C0.75 20.8098 1.64543 21.75 2.75 21.75H12.75C13.8546 21.75 14.75 20.8098 14.75 19.65V2.85C14.75 1.6902 13.8546 0.75 12.75 0.75Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                        </svg>
+                                                        Mobile ticket: <i>Yes (QR Pass)</i>
+                                                    </span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="togo-tour-details-text mb-25">
+                                <p>{{ t.overview || 'Leave your guidebooks at home and dive into authentic local cultures with verified travel operators. Every itinerary is curated for comfort, safety, and unforgettable scenery.' }}</p>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-8 mb-30"></div>
+
+                            <!-- Highlights (tour-details-4.html) -->
+                            <div class="togo-tour-details-list">
+                                <h4 class="togo-tour-details-title mb-22">Highlights</h4>
+                                <ul>
+                                    <li *ngFor="let hl of highlightsList">
+                                        <span>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                <path d="M9.71278 3.64026C10.2941 3.14489 10.5847 2.8972 10.8886 2.75195C11.5915 2.41602 12.4085 2.41602 13.1114 2.75195C13.4153 2.8972 13.7059 3.14489 14.2872 3.64026C14.8856 4.15023 15.4938 4.40761 16.2939 4.47146C17.0552 4.53222 17.4359 4.56259 17.7535 4.67477C18.488 4.93421 19.0658 5.51198 19.3252 6.24652C19.4374 6.5641 19.4678 6.94476 19.5285 7.70608C19.5924 8.50621 19.8498 9.11436 20.3597 9.71278C20.8551 10.2941 21.1028 10.5847 21.248 10.8886C21.584 11.5915 21.584 12.4085 21.248 13.1114C21.1028 13.4153 20.8551 13.7059 20.3597 14.2872C19.8391 14.8981 19.5911 15.5102 19.5285 16.2939C19.4678 17.0552 19.4374 17.4359 19.3252 17.7535C19.0658 18.488 18.488 19.0658 17.7535 19.3252C17.4359 19.4374 17.0552 19.4678 16.2939 19.5285C15.4938 19.5924 14.8856 19.8498 14.2872 20.3597C13.7059 20.8551 13.4153 21.1028 13.1114 21.248C12.4085 21.584 11.5915 21.584 10.8886 21.248C10.5847 21.1028 10.2941 20.8551 9.71278 20.3597C9.10185 19.8391 8.48984 19.5911 7.70608 19.5285C6.94476 19.4678 6.5641 19.4374 6.24652 19.3252C5.51198 19.0658 4.93421 18.488 4.67477 17.7535C4.56259 17.4359 4.53222 17.0552 4.47146 16.2939C4.40761 15.4938 4.15023 14.8856 3.64026 14.2872C3.14489 13.7059 2.8972 13.4153 2.75195 13.1114C2.41602 12.4085 2.41602 11.5915 2.75195 10.8886C2.8972 10.5847 3.14489 10.2941 3.64026 9.71278C4.16089 9.10185 4.40892 8.48984 4.47146 7.70608C4.53222 6.94476 4.56259 6.5641 4.67477 6.24652C4.93421 5.51198 5.51198 4.93421 6.24652 4.67477C6.5641 4.56259 6.94476 4.53222 7.70608 4.47146C8.50621 4.40761 9.11436 4.15023 9.71278 3.64026Z" stroke="#FD4621" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M8.66797 12.6334L10.1738 14.3543C10.5972 14.8382 11.3606 14.8025 11.7371 14.2813L15.3346 9.30005" stroke="#FD4621" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </span>
+                                        {{ hl }}
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Package Options / Hotel Tiers (Multi-Option Flyer Style) -->
+                            <ng-container *ngIf="packageOptions().length > 0">
+                                <div class="togo-tour-details-bdr mt-25 mb-30"></div>
+                                <div class="d-flex align-items-center justify-content-between mb-22 flex-wrap gap-2">
+                                    <div>
+                                        <h4 class="togo-tour-details-title mb-1">Choose your hotel package option</h4>
+                                        <p class="mb-0 text-muted fs-14">Select an accommodation tier below — pricing updates live in the booking box.</p>
+                                    </div>
+                                    <a *ngIf="t.brochure_url" [href]="t.brochure_url" target="_blank" rel="noopener noreferrer" class="td4-flyer-btn">
+                                        <i class="hgi hgi-stroke hgi-rounded hgi-download-01"></i>
+                                        View / Download Flyer
+                                    </a>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-md-6" *ngFor="let opt of packageOptions(); let oi = index">
+                                        <div class="td4-opt-card"
+                                             [class.selected]="selectedOptionIndex() === oi"
+                                             (click)="selectPackageOption(oi)">
+                                            <div class="td4-opt-head">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <span class="td4-opt-name">{{ opt.name }}</span>
+                                                    <span *ngIf="opt.badge" class="td4-opt-badge">{{ opt.badge }}</span>
+                                                </div>
+                                                <span class="td4-opt-check" *ngIf="selectedOptionIndex() === oi">&#10003; Selected</span>
+                                            </div>
+
+                                            <div class="td4-opt-stays" *ngIf="opt.stays && opt.stays.length > 0">
+                                                <div class="td4-opt-stay-row" *ngFor="let st of opt.stays">
+                                                    <span class="td4-opt-stay-area">
+                                                        <strong>{{ st.area || 'Stay' }}</strong> &mdash; {{ st.nights }} {{ st.nights === 1 ? 'Night' : 'Nights' }}
+                                                    </span>
+                                                    <span class="td4-opt-stay-hotel">{{ st.hotel_name }}</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="td4-opt-foot">
+                                                <div>
+                                                    <span class="td4-opt-price">USD ${{ opt.price_per_pax | number }}</span>
+                                                    <span class="td4-opt-per">/pax</span>
+                                                </div>
+                                                <span class="td4-opt-min" *ngIf="opt.min_pax">Min {{ opt.min_pax }} pax</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-container>
+
+                            <!-- Standalone Download Flyer CTA if no options but brochure exists -->
+                            <div *ngIf="packageOptions().length === 0 && t.brochure_url" class="mt-20">
+                                <a [href]="t.brochure_url" target="_blank" rel="noopener noreferrer" class="td4-flyer-btn">
+                                    <i class="hgi hgi-stroke hgi-rounded hgi-download-01"></i>
+                                    View / Download Official Package Flyer
+                                </a>
+                            </div>
+
+                            <!-- Modern Togo Day-by-Day Itinerary Timeline Accordion -->
+                            <ng-container *ngIf="t.itineraries && t.itineraries.length > 0">
+                                <div class="togo-tour-details-bdr mt-25 mb-30"></div>
+                                <div class="d-flex align-items-center justify-content-between mb-22 flex-wrap gap-2">
+                                    <h4 class="togo-tour-details-title mb-0">Itinerary</h4>
+                                    <span class="td4-itin-count-badge">{{ t.itineraries.length }} Days</span>
+                                </div>
+
+                                <div class="td4-itin-timeline">
+                                    <div *ngFor="let item of t.itineraries; let last = last"
+                                         class="td4-itin-step"
+                                         [class.is-last]="last"
+                                         [class.is-open]="isItineraryDayOpen(item.day_number)">
+
+                                        <!-- Numbered Node + Vertical Connector -->
+                                        <div class="td4-itin-rail">
+                                            <span class="td4-itin-node">{{ item.day_number }}</span>
+                                            <span class="td4-itin-line" *ngIf="!last"></span>
+                                        </div>
+
+                                        <!-- Modern Card -->
+                                        <div class="td4-itin-card">
+                                            <button type="button" class="td4-itin-header" (click)="toggleItineraryDay(item.day_number)">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap text-start">
+                                                    <span class="td4-itin-day-pill">Day {{ item.day_number }}</span>
+                                                    <span class="td4-itin-title">{{ item.title }}</span>
+                                                </div>
+                                                <span class="td4-itin-chevron" [class.rotated]="isItineraryDayOpen(item.day_number)">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                                                        <path d="M1 1L7 7L13 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                                    </svg>
+                                                </span>
+                                            </button>
+
+                                            <div class="td4-itin-body" *ngIf="isItineraryDayOpen(item.day_number)">
+                                                <p class="td4-itin-desc" *ngIf="item.description">{{ item.description }}</p>
+                                                <ul class="td4-itin-bullets" *ngIf="item.activities && item.activities.length > 0">
+                                                    <li *ngFor="let act of item.activities">{{ act }}</li>
+                                                </ul>
+                                                <div class="td4-itin-meta" *ngIf="item.meal_plan || item.hotel_name">
+                                                    <span class="td4-itin-meta-pill" *ngIf="item.meal_plan">
+                                                        <i class="hgi hgi-stroke hgi-rounded hgi-restaurant-01"></i>
+                                                        Meals: <strong>{{ item.meal_plan }}</strong>
+                                                    </span>
+                                                    <span class="td4-itin-meta-pill" *ngIf="item.hotel_name">
+                                                        <i class="hgi hgi-stroke hgi-rounded hgi-building-03"></i>
+                                                        Stay: <strong>{{ item.hotel_name }}</strong>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </ng-container>
+
+                            <div class="togo-tour-details-bdr mt-25 mb-30"></div>
+
+                            <!-- Included & Excluded (Clean 2-Column Cards) -->
+                            <div class="td4-inc-exc-section">
+                                <h4 class="togo-tour-details-title mb-22">Included / Excluded</h4>
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <div class="td4-ie-card td4-ie-included h-100">
+                                            <h6 class="td4-ie-heading td4-ie-heading-inc">
+                                                <span class="td4-ie-icon inc">&#10003;</span>
+                                                What's Included
+                                            </h6>
+                                            <ul class="td4-ie-list">
+                                                <li *ngFor="let inc of inclusionsList">
+                                                    <span class="td4-ie-dot inc">&#10003;</span>
+                                                    <span>{{ inc }}</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="td4-ie-card td4-ie-excluded h-100">
+                                            <h6 class="td4-ie-heading td4-ie-heading-exc">
+                                                <span class="td4-ie-icon exc">&times;</span>
+                                                Not Included
+                                            </h6>
+                                            <ul class="td4-ie-list">
+                                                <li *ngFor="let exc of exclusionsList">
+                                                    <span class="td4-ie-dot exc">&times;</span>
+                                                    <span>{{ exc }}</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-25 mb-30"></div>
+
+                            <!-- Cancellation Policy (tour-details-4.html) -->
+                            <h4 class="togo-tour-details-title mb-22">Cancellation policy</h4>
+                            <div class="togo-tour-details-text">
+                                <p>You can cancel free of charge up to 48 hours before your scheduled departure for a 100% refund. Cancellations within 48 hours may be rescheduled to another available batch subject to seat availability.</p>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-25 mb-30"></div>
+
+                            <!-- Tour Map (tour-details-4.html) -->
+                            <h4 class="togo-tour-details-title mb-22">Tour maps</h4>
+                            <div class="togo-tour-details-map td4-map-frame">
+                                <iframe [src]="tourMapUrl()" width="100%" height="360" style="border:0; border-radius: 16px;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-30 mb-30"></div>
+
+                            <!-- Frequently Asked Questions (tour-details-4.html Accordion) -->
+                            <h4 class="togo-tour-details-title mb-22">Frequently asked questions</h4>
+                            <div class="togo-faq-8-wrapper togo-faq-wrapper togo-tour-details-faq">
+                                <div class="td4-faq-item" *ngFor="let faq of faqs; let idx = index">
+                                    <button type="button" class="td4-faq-trigger" [class.open]="openFaqIndex() === idx" (click)="toggleFaq(idx)">
+                                        <span>{{ faq.q }}</span>
+                                        <span class="td4-faq-plus">{{ openFaqIndex() === idx ? '&minus;' : '+' }}</span>
+                                    </button>
+                                    <div class="td4-faq-body" *ngIf="openFaqIndex() === idx">
+                                        <p class="mb-0">{{ faq.a }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-30 mb-30"></div>
+
+                            <!-- Extra Services (Exact Togo tour-details-4.html 4-Card Design with SVG icons) -->
+                            <h4 class="togo-tour-details-title mb-22">Extra Services</h4>
+                            <div class="togo-tour-details-service-wrap">
+                                <div class="row">
+                                    <div class="col-xl-3 col-md-6" *ngFor="let svc of selectedAddons">
+                                        <div class="togo-tour-details-service-item td4-service-card mb-20"
+                                             [class.selected]="svc.selected"
+                                             (click)="svc.selected = !svc.selected">
+                                            <span class="togo-tour-details-service-icon d-inline-block mb-15">
+                                                <img [src]="svc.icon" [alt]="svc.name">
+                                            </span>
+                                            <div class="togo-tour-details-service-content">
+                                                <h4 class="togo-tour-details-service-title">{{ svc.name }}</h4>
+                                                <p>{{ svc.desc }}</p>
+                                                <span class="togo-tour-details-service-price">
+                                                    ${{ svc.price }} /person
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="togo-tour-details-bdr mt-30 mb-30"></div>
+
+                            <!-- Customer Reviews (Exact Togo tour-details-4.html UI + Full Reviews Module) -->
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-22">
+                                <h4 class="togo-tour-details-title mb-0">Customer reviews</h4>
+                                <div class="td4-rev-sort" *ngIf="reviewSummary().total_reviews > 0">
+                                    <label for="td4-rev-sort-sel" class="td4-rev-sort-label">Sort by:</label>
+                                    <select id="td4-rev-sort-sel"
+                                            class="td4-rev-sort-select"
+                                            [ngModel]="reviewsSort()"
+                                            (ngModelChange)="onReviewSortChange($event)">
+                                        <option value="newest">Most Recent</option>
+                                        <option value="highest">Highest Rated</option>
+                                        <option value="lowest">Lowest Rated</option>
+                                        <option value="helpful">Most Helpful</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div *ngIf="reviewSuccessNotice()" class="td4-rev-toast mb-20">
+                                <span class="td4-rev-toast-icon">&#10003;</span>
+                                <span>{{ reviewSuccessNotice() }}</span>
+                            </div>
+
+                            <div class="togo-tour-details-review-wrapper mb-25">
+                                <div class="togo-tour-details-review-left">
+                                    <h5 class="rating-title">Overall rating</h5>
+                                    <div class="rating">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" fill="none">
+                                            <path d="M14.9964 4.08411C14.5673 3.3053 13.4327 3.3053 13.0036 4.08411C12.7699 4.50837 12.5456 4.93832 12.3311 5.37369C11.6556 6.74467 11.0769 8.16938 10.6036 9.63944C10.4417 10.1423 9.96063 10.4915 9.41006 10.5062C8.11078 10.5407 6.81388 10.6476 5.52783 10.8291C5.16053 10.8809 4.79519 10.9386 4.4319 11.0021C3.5286 11.1599 3.18965 12.1898 3.8311 12.8175C3.97742 12.9606 4.12498 13.1026 4.27377 13.2434C5.38637 14.296 6.56738 15.2808 7.80971 16.1908C8.23819 16.5047 8.41433 17.0432 8.25057 17.5347C7.73749 19.0745 7.34041 20.6651 7.06934 22.2968C7.01498 22.6241 6.96568 22.953 6.92154 23.2835C6.80392 24.1639 7.74723 24.7856 8.56601 24.3659C8.85828 24.2161 9.14796 24.0621 9.43498 23.9041C10.7518 23.1793 12.0126 22.3692 13.2093 21.4815C13.6738 21.137 14.3262 21.137 14.7907 21.4815C15.9874 22.3692 17.2482 23.1793 18.565 23.9041C18.852 24.0621 19.1417 24.2161 19.434 24.3659C20.2528 24.7856 21.1961 24.1639 21.0785 23.2835C21.0343 22.953 20.985 22.6241 20.9307 22.2968C20.6596 20.6651 20.2625 19.0745 19.7494 17.5347C19.5857 17.0432 19.7618 16.5047 20.1903 16.1908C21.4326 15.2808 22.6136 14.296 23.7262 13.2434C23.875 13.1026 24.0226 12.9606 24.1689 12.8175C24.8104 12.1898 24.4714 11.1599 23.5681 11.0021C23.2048 10.9386 22.8395 10.8809 22.4722 10.8291C21.1861 10.6476 19.8892 10.5407 18.5899 10.5062C18.0394 10.4915 17.5583 10.1423 17.3964 9.63944C16.9231 8.16938 16.3444 6.74467 15.6689 5.37369C15.4544 4.93832 15.2301 4.50837 14.9964 4.08411Z" fill="#FD4621" stroke="#FD4621" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        {{ reviewSummary().total_reviews > 0 ? (reviewSummary().overall_rating | number:'1.1-1') : '0.0' }} <p>/5</p>
+                                    </div>
+                                    <p class="rating-review">({{ reviewSummary().total_reviews }} {{ reviewSummary().total_reviews === 1 ? 'review' : 'reviews' }})</p>
+                                </div>
+                                <div class="togo-tour-details-review-right">
+                                    <h5 class="rating-title">Review summary</h5>
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <div class="togo-rating-progress-item mb-15">
+                                                <div class="togo-rating-progress-item-text">
+                                                    <span>Guide</span>
+                                                    <span>{{ reviewSummary().categories.guide.score | number:'1.1-1' }}/5</span>
+                                                </div>
+                                                <div class="togo-rating-progress-item-bar">
+                                                    <div class="togo-rating-progress-item-single" [style.width.%]="reviewSummary().categories.guide.pct"></div>
+                                                </div>
+                                            </div>
+                                            <div class="togo-rating-progress-item">
+                                                <div class="togo-rating-progress-item-text">
+                                                    <span>Transportation</span>
+                                                    <span>{{ reviewSummary().categories.transportation.score | number:'1.1-1' }}/5</span>
+                                                </div>
+                                                <div class="togo-rating-progress-item-bar">
+                                                    <div class="togo-rating-progress-item-single" [style.width.%]="reviewSummary().categories.transportation.pct"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="togo-rating-progress-item mb-15">
+                                                <div class="togo-rating-progress-item-text">
+                                                    <span>Service</span>
+                                                    <span>{{ reviewSummary().categories.service.score | number:'1.1-1' }}/5</span>
+                                                </div>
+                                                <div class="togo-rating-progress-item-bar">
+                                                    <div class="togo-rating-progress-item-single" [style.width.%]="reviewSummary().categories.service.pct"></div>
+                                                </div>
+                                            </div>
+                                            <div class="togo-rating-progress-item">
+                                                <div class="togo-rating-progress-item-text">
+                                                    <span>Organization</span>
+                                                    <span>{{ reviewSummary().categories.organization.score | number:'1.1-1' }}/5</span>
+                                                </div>
+                                                <div class="togo-rating-progress-item-bar">
+                                                    <div class="togo-rating-progress-item-single" [style.width.%]="reviewSummary().categories.organization.pct"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="togo-tour-details-review-box">
+                                <!-- Loading Skeleton -->
+                                <div *ngIf="reviewsLoading() && reviews().length === 0" class="py-4 text-center text-muted fs-14">
+                                    Loading customer reviews...
+                                </div>
+
+                                <!-- Empty State -->
+                                <div *ngIf="!reviewsLoading() && reviews().length === 0" class="td4-rev-empty mb-25">
+                                    <p class="mb-1 fw-semibold text-dark">No reviews yet for this tour.</p>
+                                    <p class="mb-0 text-muted fs-14">Be the first traveler to share your experience!</p>
+                                </div>
+
+                                <!-- Live Reviews List (Exact Togo tour-details-4.html Structure) -->
+                                <ng-container *ngFor="let rev of reviews(); let last = last">
+                                    <div class="togo-tour-details-review-item">
+                                        <div class="togo-tour-details-review-item-user">
+                                            <div class="togo-tour-details-review-item-user-thumb">
+                                                <img *ngIf="rev.reviewer_avatar" [src]="rev.reviewer_avatar" [alt]="rev.reviewer_name" class="td4-rev-avatar-img">
+                                                <span *ngIf="!rev.reviewer_avatar" class="td4-rev-avatar-initials">{{ getReviewInitials(rev.reviewer_name) }}</span>
+                                            </div>
+                                            <div class="togo-tour-details-review-item-user-content">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <h4 class="mb-0">{{ rev.reviewer_name }}</h4>
+                                                    <span *ngIf="rev.is_verified_booking" class="td4-rev-verified">&#10003; Verified Traveler</span>
+                                                </div>
+                                                <p>On {{ rev.created_at | date:'MMM d, y' }}</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="togo-tour-details-review-rating mb-10 d-flex align-items-center gap-1">
+                                            <svg *ngFor="let s of starScale" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                                <path d="M7.32327 1.08378C7.07807 0.638741 6.42974 0.638741 6.18454 1.08378C6.05096 1.32621 5.92281 1.5719 5.80023 1.82068C5.41424 2.6041 5.08355 3.41822 4.8131 4.25825C4.72059 4.5456 4.4457 4.74517 4.13108 4.75352C3.38864 4.77323 2.64755 4.83432 1.91266 4.93804C1.70278 4.96766 1.49401 5.00063 1.28642 5.0369C0.770247 5.12708 0.576561 5.7156 0.943106 6.07427C1.02672 6.15608 1.11104 6.23721 1.19606 6.31765C1.83183 6.91916 2.50669 7.48188 3.2166 8.0019C3.46144 8.18126 3.5621 8.48895 3.46852 8.7698C3.17533 9.6497 2.94843 10.5586 2.79353 11.4911C2.76246 11.6781 2.7343 11.866 2.70907 12.0548C2.64186 12.5579 3.1809 12.9132 3.64877 12.6734C3.81578 12.5878 3.98131 12.4998 4.14532 12.4095C4.89781 11.9953 5.61824 11.5324 6.30207 11.0252C6.56749 10.8283 6.94033 10.8283 7.20574 11.0252C7.88958 11.5324 8.61 11.9953 9.36249 12.4095C9.5265 12.4998 9.69203 12.5878 9.85904 12.6734C10.3269 12.9132 10.866 12.5579 10.7987 12.0548C10.7735 11.866 10.7453 11.6781 10.7143 11.4911C10.5594 10.5586 10.3325 9.6497 10.0393 8.7698C9.94572 8.48895 10.0464 8.18126 10.2912 8.0019C11.0011 7.48188 11.676 6.91916 12.3118 6.31765C12.3968 6.23721 12.4811 6.15608 12.5647 6.07427C12.9313 5.7156 12.7376 5.12708 12.2214 5.0369C12.0138 5.00063 11.805 4.96766 11.5951 4.93804C10.8603 4.83432 10.1192 4.77323 9.37673 4.75352C9.06212 4.74517 8.78723 4.5456 8.69471 4.25825C8.42426 3.41822 8.09358 2.6041 7.70758 1.82068C7.585 1.5719 7.45685 1.32621 7.32327 1.08378Z"
+                                                      [attr.fill]="s <= getRoundedStars(rev.rating) ? '#FD4621' : '#E5E7EB'"
+                                                      [attr.stroke]="s <= getRoundedStars(rev.rating) ? '#FD4621' : '#D1D5DB'"
+                                                      stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                            <span class="td4-rev-score-num">{{ rev.rating | number:'1.1-1' }}</span>
+                                        </div>
+
+                                        <div class="togo-tour-details-review-text">
+                                            <h6 *ngIf="rev.title" class="td4-rev-item-title">{{ rev.title }}</h6>
+                                            <p class="mb-2">
+                                                <ng-container *ngIf="rev.comment.length <= 210 || isReviewExpanded(rev.id); else truncatedRev">
+                                                    {{ rev.comment }}
+                                                    <a *ngIf="rev.comment.length > 210" href="javascript:void(0);" (click)="toggleReviewExpand(rev.id)"> Show less.</a>
+                                                </ng-container>
+                                                <ng-template #truncatedRev>
+                                                    {{ rev.comment.slice(0, 210) }}...
+                                                    <a href="javascript:void(0);" (click)="toggleReviewExpand(rev.id)">Read more.</a>
+                                                </ng-template>
+                                            </p>
+                                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+                                                <div class="td4-rev-sub-scores">
+                                                    <span>Guide {{ rev.guide_rating }}/5</span>
+                                                    <span>Service {{ rev.service_rating }}/5</span>
+                                                    <span>Transport {{ rev.transportation_rating }}/5</span>
+                                                    <span>Organization {{ rev.organization_rating }}/5</span>
+                                                </div>
+                                                <button type="button"
+                                                        class="td4-rev-helpful-btn"
+                                                        [class.marked]="helpfulMarkedIds().includes(rev.id)"
+                                                        (click)="markReviewHelpful(rev)">
+                                                    &#128077; Helpful ({{ rev.helpful_count }})
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="togo-tour-details-bdr mt-25 mb-25"></div>
+                                </ng-container>
+
+                                <!-- Load More + Exact Togo "Leave a review" Button -->
+                                <div class="togo-tour-details-review-btn d-flex align-items-center gap-3 flex-wrap">
+                                    <button type="button" class="togo-btn-primary bdr-style orange-bdr" (click)="openReviewModal()">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                            <path d="M6.60065 15.1492C6.21617 15.5339 5.6946 15.75 5.15073 15.75H2.25V12.8673C2.25 12.324 2.46565 11.803 2.84958 11.4186M6.60065 15.1492L2.84958 11.4186M6.60065 15.1492L14.0807 7.66594M2.84958 11.4186L10.3369 3.92222M10.3369 3.92222L11.4066 2.85131C12.2071 2.04978 13.5061 2.04953 14.307 2.85076L15.1517 3.69586C15.9519 4.49638 15.9519 5.79391 15.1517 6.59443L14.0807 7.66594M10.3369 3.92222L14.0807 7.66594" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        Leave a review
+                                    </button>
+
+                                    <button *ngIf="reviewsMeta().current_page < reviewsMeta().last_page"
+                                            type="button"
+                                            class="td4-rev-load-more"
+                                            [disabled]="reviewsLoading()"
+                                            (click)="loadMoreReviews()">
+                                        {{ reviewsLoading() ? 'Loading...' : 'Load more reviews' }}
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Exact Togo Booking Card + Why Booking Card (GSAP Sticky) -->
+                    <div class="col-lg-4" #sidebarCol>
+                        <div class="td4-sidebar-sticky" #sidebarPanel>
+
+                            <!-- Card 1: Togo Booking Box -->
+                            <div class="td4-book-card mb-24">
+                                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                                    <div>
+                                        <span class="td4-book-from">From</span>
+                                        <div class="td4-book-price-line">
+                                            <span *ngIf="t.discount_price && t.discount_price < t.base_price" class="td4-book-old-price">
+                                                ${{ t.base_price | number }}
+                                            </span>
+                                            <span class="td4-book-new-price">${{ unitPrice() | number }}</span>
+                                            <span class="td4-book-per">/person</span>
+                                        </div>
+                                    </div>
+                                    <span *ngIf="discountPercent() > 0" class="td4-discount-pill">
+                                        {{ discountPercent() }}% off
+                                    </span>
+                                </div>
+
+                                <p class="td4-book-sub mb-20">
+                                    <span *ngIf="selectedPackageOption() as activeOpt" class="td4-selected-opt-pill me-1">
+                                        {{ activeOpt.name }}
+                                    </span>
+                                    Price varies by group size.
+                                    <a href="javascript:void(0);" class="td4-view-prices" (click)="showPriceBreakdown.set(!showPriceBreakdown())">
+                                        {{ showPriceBreakdown() ? 'Hide prices.' : 'View all prices.' }}
+                                    </a>
+                                </p>
+
+                                <!-- Optional Expandable Price Breakdown -->
+                                <div *ngIf="showPriceBreakdown()" class="td4-price-breakdown mb-3">
+                                    <div class="d-flex justify-content-between fs-13 mb-1">
+                                        <span>Adults ({{ adultsCount() }} &times; ${{ unitPrice() | number }})</span>
+                                        <span class="fw-semibold">${{ (adultsCount() * unitPrice()) | number }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fs-13 mb-1" *ngIf="childrenCount() > 0">
+                                        <span>Children ({{ childrenCount() }} &times; ${{ childUnitPrice() | number }})</span>
+                                        <span class="fw-semibold">${{ (childrenCount() * childUnitPrice()) | number }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fs-13 mb-1" *ngIf="infantsCount() > 0">
+                                        <span>Infants ({{ infantsCount() }})</span>
+                                        <span class="fw-semibold text-success">Free</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fs-13 mb-1" *ngIf="addonsTotal > 0">
+                                        <span>Extra Services</span>
+                                        <span class="fw-semibold">+${{ addonsTotal | number }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fs-14 fw-bold pt-2 mt-1 border-top">
+                                        <span>Estimated Total</span>
+                                        <span>${{ totalPrice | number }}</span>
+                                    </div>
+                                </div>
+
+                                <div *ngIf="bookingError()" class="alert alert-danger py-2 px-3 fs-13 mb-3">
+                                    {{ bookingError() }}
+                                </div>
+
+                                <!-- Date Row -->
+                                <div class="td4-book-row">
+                                    <span class="td4-book-label">Date</span>
+                                    <div class="td4-book-date-control">
+                                        <select *ngIf="t.batches && t.batches.length > 0"
+                                                class="td4-inline-select"
+                                                [ngModel]="selectedBatchId()"
+                                                (ngModelChange)="onBatchChange($event)">
+                                            <option *ngFor="let batch of t.batches" [ngValue]="batch.id">
+                                                {{ batch.start_date | date:'d/M/yyyy' }}
+                                            </option>
+                                        </select>
+                                        <input *ngIf="!t.batches || t.batches.length === 0"
+                                               type="date"
+                                               class="td4-inline-date"
+                                               [ngModel]="customTravelDate()"
+                                               (ngModelChange)="customTravelDate.set($event)">
+                                    </div>
+                                </div>
+
+                                <!-- Adult (>13+) Row -->
+                                <div class="td4-book-row">
+                                    <span class="td4-book-label">
+                                        Adult (&gt;13+)
+                                        <small *ngIf="minAllowedTravelers() > 1" class="d-block text-muted fs-11">Min {{ minAllowedTravelers() }} adults</small>
+                                    </span>
+                                    <div class="td4-stepper">
+                                        <button type="button" class="td4-step-btn" [disabled]="adultsCount() <= minAllowedTravelers()" (click)="decrementAdults()" aria-label="Decrease adults">&minus;</button>
+                                        <span class="td4-step-num">{{ adultsCount() }}</span>
+                                        <button type="button" class="td4-step-btn" [disabled]="isAtMaxTravelers()" (click)="incrementAdults()" aria-label="Increase adults">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Children (3 - 12) Row -->
+                                <div class="td4-book-row">
+                                    <span class="td4-book-label">Children (3 - 12)</span>
+                                    <div class="td4-stepper">
+                                        <button type="button" class="td4-step-btn" [disabled]="childrenCount() <= 0" (click)="decrementChildren()" aria-label="Decrease children">&minus;</button>
+                                        <span class="td4-step-num">{{ childrenCount() }}</span>
+                                        <button type="button" class="td4-step-btn" [disabled]="isAtMaxTravelers()" (click)="incrementChildren()" aria-label="Increase children">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Infants (0 - 2) Row -->
+                                <div class="td4-book-row">
+                                    <span class="td4-book-label">Infants (0 - 2)</span>
+                                    <div class="td4-stepper">
+                                        <button type="button" class="td4-step-btn" [disabled]="infantsCount() <= 0" (click)="decrementInfants()" aria-label="Decrease infants">&minus;</button>
+                                        <span class="td4-step-num">{{ infantsCount() }}</span>
+                                        <button type="button" class="td4-step-btn" [disabled]="isAtMaxTravelers() || infantsCount() >= 10" (click)="incrementInfants()" aria-label="Increase infants">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Live Total Capacity Indicator -->
+                                <div class="td4-capacity-note" [class.at-limit]="isAtMaxTravelers()">
+                                    <span>{{ totalTravelers() }} / {{ maxAllowedTravelers() }} travelers selected</span>
+                                    <span *ngIf="isAtMaxTravelers()" class="fw-semibold">Max limit reached</span>
+                                </div>
+
+                                <!-- Extra Services Checkboxes (synced with Extra Services cards) -->
+                                <div class="td4-addons-box">
+                                    <div class="td4-addons-title">Extra Services</div>
+                                    <div *ngFor="let addon of selectedAddons" class="togo-from-checkbox td4-addon-row">
+                                        <input type="checkbox" [id]="'td4-addon-' + addon.id" [(ngModel)]="addon.selected">
+                                        <label [for]="'td4-addon-' + addon.id" class="d-flex justify-content-between align-items-center w-100">
+                                            <span>{{ addon.name }}</span>
+                                            <span class="fw-semibold text-dark">+${{ addon.price }}</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Live Total Summary -->
+                                <div class="td4-total-row">
+                                    <span>Total (USD)</span>
+                                    <strong>${{ totalPrice | number }}</strong>
+                                </div>
+
+                                <!-- Primary & Outline Pill Buttons -->
+                                <button type="button" class="td4-btn-availability mt-2" (click)="onProceedToBooking()">
+                                    Check availability
+                                </button>
+                                <button type="button" class="td4-btn-enquiry mt-2" (click)="onMakeEnquiry()">
+                                    Make enquiry
+                                </button>
+                            </div>
+
+                            <!-- Card 2: Why booking with YettoExplore? -->
+                            <div class="td4-why-card">
+                                <h5 class="td4-why-title">Why booking with YettoExplore?</h5>
+                                <ul class="td4-why-list">
+                                    <li>
+                                        <span class="td4-why-check">&#10003;</span>
+                                        <span>Free cancellation up to 48 hours</span>
+                                    </li>
+                                    <li>
+                                        <span class="td4-why-check">&#10003;</span>
+                                        <span>Trusted by 100K+ travelers</span>
+                                    </li>
+                                    <li>
+                                        <span class="td4-why-check">&#10003;</span>
+                                        <span>Get the lowest prices</span>
+                                    </li>
+                                    <li>
+                                        <span class="td4-why-check">&#10003;</span>
+                                        <span>24-hour support</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Related Tours ("You might also like..." — tour-details-4.html) -->
+            <div class="mt-50 pt-40 border-top" *ngIf="relatedTours().length > 0">
+                <div class="d-flex align-items-center justify-content-between mb-30 flex-wrap gap-2">
+                    <h4 class="togo-tour-details-title mb-0">You might also like</h4>
+                    <a routerLink="/tours" class="td4-view-prices fs-14">View all tours &rarr;</a>
+                </div>
+                <div class="row">
+                    <div class="col-xl-3 col-lg-4 col-md-6" *ngFor="let rel of relatedTours()">
+                        <div class="togo-tour-card style-9 mb-24">
+                            <div class="togo-tour-2-card-thumb p-relative mb-15 td4-rel-thumb">
+                                <a [routerLink]="['/tours', rel.slug]" class="d-block w-100 h-100">
+                                    <img [src]="rel.cover_image || 'assets/user/img/tour/tour-1.jpg'" [alt]="rel.title" loading="lazy" class="w-100 h-100 object-fit-cover">
+                                </a>
+                            </div>
+                            <div class="togo-tour-2-card-content">
+                                <div class="togo-tour-2-card-review-box d-flex align-items-center mb-10">
+                                    <div class="togo-tour-card-review">
+                                        <span class="togo-tour-card-rating">&#9733; {{ rel.rating || '4.9' }}</span>
+                                        <span class="togo-tour-card-rating-count">({{ rel.reviews_count || 0 }})</span>
+                                    </div>
+                                    <h3 class="togo-tour-card-meta">{{ rel.destination?.name || 'Pakistan' }}</h3>
+                                </div>
+                                <h4 class="togo-tour-2-card-title">
+                                    <a [routerLink]="['/tours', rel.slug]">{{ rel.title }}</a>
+                                </h4>
+                                <div class="togo-tour-card-bottom d-flex justify-content-between align-items-center mt-2">
+                                    <div class="togo-tour-card-price">
+                                        <span class="togo-tour-card-price-prefix">from</span>
+                                        <span class="togo-tour-card-price-regular">${{ (rel.discount_price || rel.base_price) | number }}</span>
+                                        <span class="togo-tour-card-price-prefix">/person</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Viewport-Centered Responsive Swiper Photo Gallery Modal (Portaled to body) -->
+    <div #lightboxHost class="td4-lightbox" *ngIf="galleryModalOpen()" (click)="closeGallery()">
+        <button type="button" class="td4-lb-close" (click)="closeGallery()" aria-label="Close gallery">&times;</button>
+
+        <div class="td4-lightbox-inner" (click)="$event.stopPropagation()">
+            <div class="td4-lb-stage">
+                <button type="button" class="td4-lb-nav prev" (click)="prevGalleryPhoto()" aria-label="Previous photo">&lsaquo;</button>
+
+                <div #gallerySwiperEl class="swiper td4-lb-swiper">
+                    <div class="swiper-wrapper">
+                        <div class="swiper-slide td4-lb-slide" *ngFor="let photo of galleryPhotos(); let idx = index">
+                            <img [src]="photo" [alt]="t.title + ' photo ' + (idx + 1)" class="td4-lb-img">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="td4-lb-nav next" (click)="nextGalleryPhoto()" aria-label="Next photo">&rsaquo;</button>
+            </div>
+
+            <div class="td4-lb-counter">{{ activeGalleryIndex() + 1 }} / {{ galleryPhotos().length }}</div>
+
+            <!-- Responsive Synced Thumbnail Strip -->
+            <div class="td4-lb-thumbs" *ngIf="galleryPhotos().length > 1">
+                <button type="button"
+                        *ngFor="let photo of galleryPhotos(); let idx = index"
+                        class="td4-lb-thumb-btn"
+                        [class.active]="activeGalleryIndex() === idx"
+                        (click)="goToGallerySlide(idx)">
+                    <img [src]="photo" [alt]="t.title + ' thumb ' + (idx + 1)">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Viewport-Centered "Leave a Review" Modal (Portaled to body) -->
+    <div #reviewModalHost class="td4-rev-modal-backdrop" *ngIf="reviewModalOpen()" (click)="closeReviewModal()">
+        <div class="td4-rev-modal-card" (click)="$event.stopPropagation()">
+            <div class="td4-rev-modal-header">
+                <div>
+                    <h4 class="mb-1">Leave a review</h4>
+                    <p class="mb-0 text-muted fs-13">{{ t.title }}</p>
+                </div>
+                <button type="button" class="td4-rev-modal-close" (click)="closeReviewModal()" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="td4-rev-modal-body">
+                <div *ngIf="reviewFormError()" class="alert alert-danger py-2 px-3 fs-13 mb-3">
+                    {{ reviewFormError() }}
+                </div>
+
+                <!-- Live Overall Score Preview -->
+                <div class="td4-rev-overall-pill mb-3">
+                    <span>Your Overall Rating</span>
+                    <strong>&#9733; {{ computedDraftOverallRating }} / 5.0</strong>
+                </div>
+
+                <!-- 4 Category Interactive Star Pickers -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="td4-rev-rate-box">
+                            <span class="td4-rev-rate-label">Guide</span>
+                            <div class="td4-rev-stars-input">
+                                <button type="button" *ngFor="let s of starScale"
+                                        [class.active]="s <= reviewForm.guide_rating"
+                                        (click)="reviewForm.guide_rating = s"
+                                        aria-label="Rate guide">&#9733;</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="td4-rev-rate-box">
+                            <span class="td4-rev-rate-label">Service</span>
+                            <div class="td4-rev-stars-input">
+                                <button type="button" *ngFor="let s of starScale"
+                                        [class.active]="s <= reviewForm.service_rating"
+                                        (click)="reviewForm.service_rating = s"
+                                        aria-label="Rate service">&#9733;</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="td4-rev-rate-box">
+                            <span class="td4-rev-rate-label">Transportation</span>
+                            <div class="td4-rev-stars-input">
+                                <button type="button" *ngFor="let s of starScale"
+                                        [class.active]="s <= reviewForm.transportation_rating"
+                                        (click)="reviewForm.transportation_rating = s"
+                                        aria-label="Rate transportation">&#9733;</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="td4-rev-rate-box">
+                            <span class="td4-rev-rate-label">Organization</span>
+                            <div class="td4-rev-stars-input">
+                                <button type="button" *ngFor="let s of starScale"
+                                        [class.active]="s <= reviewForm.organization_rating"
+                                        (click)="reviewForm.organization_rating = s"
+                                        aria-label="Rate organization">&#9733;</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reviewer Info -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="td4-rev-field-label">Your Name <span class="text-danger">*</span></label>
+                        <input type="text" class="td4-rev-input" placeholder="e.g. Ali Raza" [(ngModel)]="reviewForm.reviewer_name">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="td4-rev-field-label">Email Address</label>
+                        <input type="email" class="td4-rev-input" placeholder="name@example.com" [(ngModel)]="reviewForm.reviewer_email">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="td4-rev-field-label">Review Title (Optional)</label>
+                    <input type="text" class="td4-rev-input" placeholder="Summarize your experience" [(ngModel)]="reviewForm.title">
+                </div>
+
+                <div class="mb-3">
+                    <label class="td4-rev-field-label">Your Review <span class="text-danger">*</span></label>
+                    <textarea rows="4" class="td4-rev-input" placeholder="Share details about the guide, transport, stays, and highlights..." [(ngModel)]="reviewForm.comment"></textarea>
+                </div>
+            </div>
+
+            <div class="td4-rev-modal-footer">
+                <button type="button" class="td4-rev-cancel-btn" (click)="closeReviewModal()">Cancel</button>
+                <button type="button" class="td4-rev-submit-btn" [disabled]="reviewSubmitting()" (click)="submitReview()">
+                    {{ reviewSubmitting() ? 'Publishing...' : 'Submit review' }}
+                </button>
+            </div>
         </div>
     </div>
 

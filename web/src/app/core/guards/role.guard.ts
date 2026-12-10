@@ -2,13 +2,14 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { UserRole } from '../models/user.model';
 
-export const roleGuard = (allowedRoles: UserRole[]): CanActivateFn => {
+export const roleGuard = (allowedRoles: (UserRole | string)[]): CanActivateFn => {
   return (route, state) => {
     const router = inject(Router);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('yte_auth_token') : null;
     const userStr = typeof window !== 'undefined' ? localStorage.getItem('yte_user') : null;
 
-    if (!userStr) {
-      return router.createUrlTree(['/contact'], {
+    if (!token || !userStr) {
+      return router.createUrlTree(['/auth'], {
         queryParams: { returnUrl: state.url },
       });
     }
@@ -22,7 +23,6 @@ export const roleGuard = (allowedRoles: UserRole[]): CanActivateFn => {
       console.error('Failed to parse user role', e);
     }
 
-    // Role unauthorized -> redirect to home
     return router.createUrlTree(['/']);
   };
 };

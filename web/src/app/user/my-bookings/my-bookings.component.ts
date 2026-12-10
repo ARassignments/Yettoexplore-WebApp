@@ -11,17 +11,18 @@ import { Booking } from '../../core/models/booking.model';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './my-bookings.component.html',
-  styleUrl: './my-bookings.component.css'
+  styleUrl: './my-bookings.component.css',
 })
 export class MyBookingsComponent implements OnInit {
   bookings: Booking[] = [];
   isLoading = true;
   selectedTicketBooking: Booking | null = null;
+  feedbackMessage = '';
 
   constructor(
     private bookingService: BookingService,
     public auth: AuthService
-  ) { }
+  ) {}
 
   ngOnInit(): void {
     this.loadBookings();
@@ -29,9 +30,15 @@ export class MyBookingsComponent implements OnInit {
 
   loadBookings(): void {
     this.isLoading = true;
-    this.bookingService.getUserBookings().subscribe(res => {
-      this.bookings = res.data;
-      this.isLoading = false;
+    this.bookingService.getUserBookings().subscribe({
+      next: res => {
+        this.bookings = res.data || [];
+        this.isLoading = false;
+      },
+      error: () => {
+        this.bookings = [];
+        this.isLoading = false;
+      },
     });
   }
 
@@ -48,10 +55,15 @@ export class MyBookingsComponent implements OnInit {
   }
 
   cancelBooking(booking: Booking): void {
-    if (confirm(`Are you sure you want to request cancellation for booking ${booking.booking_number}?`)) {
-      this.bookingService.cancelBooking(booking.id, 'User requested cancellation').subscribe(() => {
-        alert('Cancellation request submitted. Agency will process your refund.');
-        this.loadBookings();
+    if (confirm(`Are you sure you want to cancel booking ${booking.booking_number}?`)) {
+      this.bookingService.cancelBooking(booking.id, 'User requested cancellation').subscribe({
+        next: res => {
+          this.feedbackMessage = res?.message || `Booking ${booking.booking_number} has been cancelled.`;
+          this.loadBookings();
+        },
+        error: err => {
+          this.feedbackMessage = err?.error?.message || 'Unable to cancel booking at this time.';
+        },
       });
     }
   }

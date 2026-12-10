@@ -43,6 +43,16 @@ export interface Tour {
   tagline?: string;
   overview: string;
   cover_image: string;
+  brochure_url?: string | null;
+  group_size_min?: number;
+  extra_services?: { name: string; description?: string; price: number; icon?: string }[];
+  package_options?: {
+    name: string;
+    price_per_pax: number;
+    min_pax?: number | null;
+    badge?: string | null;
+    stays: { area?: string; nights: number; hotel_name: string }[];
+  }[];
   gallery_images?: string[];
   gallery?: string[];
   highlights?: string[];

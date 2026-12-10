@@ -1,129 +1,889 @@
-<!-- breadcrumb area start -->
-<div class="togo-breadcrumb-style-2-sec togo-breadcrumb-bg bg-pos"
-    data-background="assets/user/img/breadcrumb/thumb-4.jpg"
-    style="background-image: url('assets/user/img/breadcrumb/thumb-4.jpg');">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="togo-breadcrumb-heading text-center z-index-1">
-                    <h4 class="togo-breadcrumb-title fade-anim" data-delay=".3">Explore Tour Packages</h4>
-                    <div class="togo-breadcrumb-text fade-anim" data-delay=".5">
-                        <p>Curated itineraries, small group expeditions, and verified local travel operators.</p>
-                    </div>
-                </div>
+<!-- breadcrumb area start (About-page title/paragraph format + Centered Togo Search Pill) -->
+<div class="togo-breadcrumb-style-2-sec togo-breadcrumb-bg bg-pos togo-tours-hero"
+     data-background="assets/user/img/breadcrumb/thumb-1.jpg"
+     style="background-image: url('assets/user/img/breadcrumb/thumb-1.jpg');">
+   <div class="container container-1440">
+      <div class="row justify-content-center">
+         <div class="col-xl-10 col-lg-11">
+            <div class="togo-breadcrumb-heading togo-hero-centered z-index-1 text-center">
+               <h4 class="togo-breadcrumb-title fade-anim togo-hero-fadeup" data-delay=".3">Explore Tours</h4>
+               <div class="togo-breadcrumb-text fade-anim togo-hero-fadeup togo-delay-1 mb-30" data-delay=".5">
+                  <p>Discover curated destinations, verified local operators <br> and unforgettable adventures tailored for every traveler.</p>
+               </div>
+
+               <!-- Centered Togo Search Pill Bar -->
+               <div class="togo-hero-11-input-wrapper togo-hero-search-pill fade-anim togo-hero-fadeup togo-delay-2 p-relative mx-auto" data-delay=".7">
+
+                  <!-- WHERE: Country -> Cities Cascaded Dropdown -->
+                  <div class="togo-hero-11-input-search p-relative d-flex align-items-center" (click)="openWhereDropdown($event)">
+                     <span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none">
+                           <path d="M11.5132 19.0857C11.206 19.3048 10.794 19.3048 10.4868 19.0857C6.06043 15.9292 1.36177 9.43901 6.11114 4.74951C7.40775 3.46924 9.16632 2.75 11 2.75C12.8337 2.75 14.5923 3.46924 15.8889 4.74951C20.6382 9.43901 15.9396 15.9292 11.5132 19.0857Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path d="M11.0013 11C12.0138 11 12.8346 10.1792 12.8346 9.16665C12.8346 8.15412 12.0138 7.33331 11.0013 7.33331C9.98878 7.33331 9.16797 8.15412 9.16797 9.16665C9.16797 10.1792 9.98878 11 11.0013 11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                     <div class="togo-hero-11-input-search-wrap trip-search-form text-start">
+                        <p>Where</p>
+                        <input type="text"
+                               placeholder="Search destinations"
+                               [ngModel]="searchQuery()"
+                               (focus)="openWhereDropdown($event)"
+                               (ngModelChange)="onSearchInput($event)"
+                               (keyup.enter)="onSearchSubmit()">
+
+                        <!-- Live Countries -> Cities Popover (Togo field-location__result style) -->
+                        <div class="togo-where-popover" *ngIf="whereDropdownOpen()" (click)="$event.stopPropagation()">
+                           <div class="togo-where-header" (click)="selectWhereLocation('', $event)">
+                              <span class="togo-where-near-icon">
+                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3.41392 12.0861C2.91626 11.9617 2.84896 11.282 3.31255 11.0624L20.2178 3.05466C20.6817 2.83491 21.1651 3.31834 20.9453 3.78225L12.9376 20.6875C12.718 21.151 12.0383 21.0837 11.9139 20.5861L10.2934 14.1041C10.2445 13.9084 10.0916 13.7555 9.8959 13.7066L3.41392 12.0861Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                                 </svg>
+                              </span>
+                              <span>All Destinations</span>
+                           </div>
+
+                           <div class="togo-where-list" *ngIf="groupedLocations().length > 0; else noWhereMatches">
+                              <div class="togo-where-group" *ngFor="let grp of groupedLocations()">
+                                 <div class="togo-where-country" (click)="selectWhereLocation(grp.country.name, $event)">
+                                    <span>{{ grp.country.name }}</span>
+                                    <small class="text-muted">{{ grp.country.code }}</small>
+                                 </div>
+                                 <ul class="togo-where-cities" *ngIf="grp.cities.length > 0">
+                                    <li *ngFor="let city of grp.cities" (click)="selectWhereLocation(city.name, $event)">
+                                       {{ city.name }}
+                                    </li>
+                                 </ul>
+                              </div>
+                           </div>
+                           <ng-template #noWhereMatches>
+                              <div class="p-3 text-center text-muted fs-13">No matching countries or cities.</div>
+                           </ng-template>
+                        </div>
+                     </div>
+                  </div>
+
+                  <!-- DATE: Togo Interactive Dual-Month Calendar Picker -->
+                  <div class="togo-hero-11-input-search date p-relative d-flex align-items-center" (click)="toggleCalendar($event)">
+                     <span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none">
+                           <path d="M2.75 11C2.75 7.11093 2.75 6.08306 3.95818 4.87487C5.16637 3.66669 7.11091 3.66669 11 3.66669C14.8891 3.66669 16.8336 3.66669 18.0418 4.87487C19.25 6.08306 19.25 7.11093 19.25 11C19.25 14.8891 19.25 16.8337 18.0418 18.0418C16.8336 19.25 14.8891 19.25 11 19.25C7.11091 19.25 5.16637 19.25 3.95818 18.0418C2.75 16.8337 2.75 14.8891 2.75 11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path d="M15.125 4.58333V2.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path d="M6.875 4.58333V2.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path d="M2.98047 7.33331H19.0221" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                     <div class="togo-hero-11-input-search-wrap text-start">
+                        <p>Date</p>
+                        <input type="text"
+                               readonly
+                               placeholder="Add dates"
+                               [value]="formattedDateRange()"
+                               style="cursor: pointer;">
+                     </div>
+
+                     <!-- Dual-Month Calendar Popover -->
+                     <div class="togo-calendar-popover" *ngIf="calendarOpen()" (click)="$event.stopPropagation()">
+                        <div class="togo-cal-nav">
+                           <button type="button" class="togo-cal-arrow" (click)="prevCalendarMonth($event)" aria-label="Previous month">&lsaquo;</button>
+                           <span class="togo-cal-hint">Select departure &amp; return dates</span>
+                           <button type="button" class="togo-cal-arrow" (click)="nextCalendarMonth($event)" aria-label="Next month">&rsaquo;</button>
+                        </div>
+
+                        <div class="togo-cal-months">
+                           <div class="togo-cal-month" *ngFor="let m of calendarMonthsView()">
+                              <h6 class="togo-cal-month-title">{{ m.label }}</h6>
+                              <div class="togo-cal-weekdays">
+                                 <span *ngFor="let wd of weekDays">{{ wd }}</span>
+                              </div>
+                              <div class="togo-cal-grid">
+                                 <ng-container *ngFor="let cell of m.cells">
+                                    <span class="togo-cal-empty" *ngIf="!cell"></span>
+                                    <button type="button"
+                                            *ngIf="cell"
+                                            class="togo-cal-day"
+                                            [class.disabled]="isPastDate(cell)"
+                                            [class.selected]="isSameDay(cell, startDate()) || isSameDay(cell, endDate())"
+                                            [class.in-range]="isInRange(cell)"
+                                            (mouseenter)="hoverDate.set(cell)"
+                                            (mouseleave)="hoverDate.set(null)"
+                                            (click)="selectCalendarDay(cell, $event)">
+                                       {{ cell.getDate() }}
+                                    </button>
+                                 </ng-container>
+                              </div>
+                           </div>
+                        </div>
+
+                        <div class="togo-cal-footer">
+                           <button type="button" class="togo-cal-clear" (click)="clearDates($event)">Clear</button>
+                           <button type="button" class="togo-btn-primary py-1 px-3 fs-13" (click)="applyDates($event)">Apply</button>
+                        </div>
+                     </div>
+                  </div>
+
+                  <!-- WHO: Interactive Travelers Dropdown (Adults / Children / Infants + Class) -->
+                  <div class="togo-hero-11-input-search togo-who-field p-relative d-flex align-items-center" (click)="toggleWhoDropdown($event)">
+                     <span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                           <path d="M17 19.5C17 17.8431 14.7614 16.5 12 16.5C9.23858 16.5 7 17.8431 7 19.5M21 16.5004C21 15.2702 19.7659 14.2129 18 13.75M3 16.5004C3 15.2702 4.2341 14.2129 6 13.75M18 9.73611C18.6137 9.18679 19 8.3885 19 7.5C19 5.84315 17.6569 4.5 16 4.5C15.2316 4.5 14.5308 4.78885 14 5.26389M6 9.73611C5.38625 9.18679 5 8.3885 5 7.5C5 5.84315 6.34315 4.5 8 4.5C8.76835 4.5 9.46924 4.78885 10 5.26389M12 13.5C10.3431 13.5 9 12.1569 9 10.5C9 8.84315 10.3431 7.5 12 7.5C13.6569 7.5 15 8.84315 15 10.5C15 12.1569 13.6569 13.5 12 13.5Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                     <div class="togo-hero-11-input-search-wrap text-start">
+                        <p>Who</p>
+                        <input type="text"
+                               readonly
+                               [value]="formattedWhoSummary()"
+                               style="cursor: pointer;">
+                     </div>
+
+                     <!-- Travelers Popover -->
+                     <div class="togo-who-popover" *ngIf="whoDropdownOpen()" (click)="$event.stopPropagation()">
+                        <p class="togo-who-helper">Please select the exact number of travelers to view the best prices</p>
+
+                        <!-- Adults -->
+                        <div class="togo-who-row">
+                           <div>
+                              <div class="togo-who-label">Adults</div>
+                              <div class="togo-who-sub">12+ years old</div>
+                           </div>
+                           <div class="togo-who-stepper">
+                              <button type="button" class="togo-step-btn" [disabled]="adultsCount() <= 1" (click)="adjustAdults(-1, $event)" aria-label="Decrease adults">&minus;</button>
+                              <span class="togo-step-val">{{ adultsCount() }}</span>
+                              <button type="button" class="togo-step-btn active" [disabled]="adultsCount() >= 30" (click)="adjustAdults(1, $event)" aria-label="Increase adults">+</button>
+                           </div>
+                        </div>
+
+                        <!-- Children -->
+                        <div class="togo-who-row">
+                           <div>
+                              <div class="togo-who-label">Children</div>
+                              <div class="togo-who-sub">2&ndash;11 years old</div>
+                           </div>
+                           <div class="togo-who-stepper">
+                              <button type="button" class="togo-step-btn" [disabled]="childrenCount() <= 0" (click)="adjustChildren(-1, $event)" aria-label="Decrease children">&minus;</button>
+                              <span class="togo-step-val">{{ childrenCount() }}</span>
+                              <button type="button" class="togo-step-btn active" [disabled]="childrenCount() >= 20" (click)="adjustChildren(1, $event)" aria-label="Increase children">+</button>
+                           </div>
+                        </div>
+
+                        <!-- Infants on lap -->
+                        <div class="togo-who-row">
+                           <div>
+                              <div class="togo-who-label">Infants on lap</div>
+                              <div class="togo-who-sub">Under 2 years old</div>
+                           </div>
+                           <div class="togo-who-stepper">
+                              <button type="button" class="togo-step-btn" [disabled]="infantsCount() <= 0" (click)="adjustInfants(-1, $event)" aria-label="Decrease infants">&minus;</button>
+                              <span class="togo-step-val">{{ infantsCount() }}</span>
+                              <button type="button" class="togo-step-btn active" [disabled]="infantsCount() >= 10" (click)="adjustInfants(1, $event)" aria-label="Increase infants">+</button>
+                           </div>
+                        </div>
+
+                        <!-- Travel Tier Select -->
+                        <div class="togo-who-class-wrap">
+                           <select class="form-select togo-who-class-select"
+                                   [ngModel]="travelClass()"
+                                   (ngModelChange)="travelClass.set($event)">
+                              <option *ngFor="let cls of travelClasses" [value]="cls">{{ cls }}</option>
+                           </select>
+                        </div>
+
+                        <!-- Search / Apply Button -->
+                        <div class="d-flex justify-content-end mt-3">
+                           <button type="button" class="togo-who-search-btn" (click)="applyTravelers($event)">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 22 22" fill="none">
+                                 <path d="M15.4838 15.5099L18.3073 18.3334M17.4925 10.616C17.4925 14.454 14.3916 17.5654 10.5666 17.5654C6.74147 17.5654 3.64062 14.454 3.64062 10.616C3.64062 6.77801 6.74147 3.66669 10.5666 3.66669C14.3916 3.66669 17.4925 6.77801 17.4925 10.616Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                              </svg>
+                              Search
+                           </button>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div class="togo-hero-2-search-btn">
+                     <button type="button" (click)="onSearchSubmit()" aria-label="Search tours">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none">
+                           <path d="M15.4838 15.5099L18.3073 18.3334M17.4925 10.616C17.4925 14.454 14.3916 17.5654 10.5666 17.5654C6.74147 17.5654 3.64062 14.454 3.64062 10.616C3.64062 6.77801 6.74147 3.66669 10.5666 3.66669C14.3916 3.66669 17.4925 6.77801 17.4925 10.616Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                     </button>
+                  </div>
+               </div>
             </div>
-        </div>
-    </div>
+         </div>
+      </div>
+   </div>
 </div>
 <!-- breadcrumb area end -->
 
-<!-- Tours area start -->
-<div class="togo-tours-area pt-60 pb-80" data-bg-color="#FBFBFB" style="background-color: #FBFBFB;">
-    <div class="container container-1440">
-        
-        <!-- Filter Bar -->
-        <div class="togo-contact-wrapper p-4 bg-white rounded-4 shadow-sm mb-50">
-            <div class="row g-3 align-items-center">
-                <div class="col-lg-4 col-md-6">
-                    <div class="togo-contact-input mb-0">
-                        <input type="text" placeholder="Search destinations or packages..." [(ngModel)]="filters.search" (keyup.enter)="applyFilters()">
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="togo-contact-input mb-0">
-                        <div class="togo-tour-grid-select-wrap">
-                            <div class="togo-tour-grid-select">
-                                <select class="wide w-100 p-2 rounded-3 border" [(ngModel)]="filters.destination_id" (change)="applyFilters()">
-                                    <option [ngValue]="undefined">All Destinations</option>
-                                    <option *ngFor="let dest of destinations" [ngValue]="dest.id">{{ dest.name }} ({{ dest.country }})</option>
-                                </select>
-                            </div>
+<!-- tour grid / list area start -->
+<div class="togo-tour-grid-sec pt-80 pb-80" [class.togo-map-mode]="mapOpen()">
+   <div [class]="mapOpen() ? 'container-fluid px-3 px-xl-4' : 'container container-1440'">
+      <div class="togo-split-layout" [class.map-open]="mapOpen()">
+
+         <!-- Left Filter Sidebar (smoothly collapses when split-screen sticky map is open) -->
+         <div class="togo-split-sidebar">
+            <div class="togo-tour-sidebar mb-30">
+
+               <!-- Price Range with Dual Handle Slider (Togo Template Style) -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('price')" style="cursor: pointer;">
+                     Price range
+                     <span class="icon" [class.rotated]="!openWidgets()['price']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-content inner_content" *ngIf="openWidgets()['price']">
+                     <div class="togo-tour-widget-filter p-relative">
+
+                        <!-- Dual Range Slider Track -->
+                        <div class="togo-range-slider mb-25">
+                           <div class="togo-range-track"></div>
+                           <div class="togo-range-fill"
+                                [style.left.%]="sliderMinPercent()"
+                                [style.width.%]="sliderMaxPercent() - sliderMinPercent()">
+                           </div>
+                           <input type="range"
+                                  class="togo-range-input togo-range-min"
+                                  [min]="priceBounds().min"
+                                  [max]="priceBounds().max"
+                                  [step]="priceStep()"
+                                  [value]="sliderMin()"
+                                  (input)="onMinSliderChange($any($event.target).value)"
+                                  aria-label="Minimum price">
+                           <input type="range"
+                                  class="togo-range-input togo-range-max"
+                                  [min]="priceBounds().min"
+                                  [max]="priceBounds().max"
+                                  [step]="priceStep()"
+                                  [value]="sliderMax()"
+                                  (input)="onMaxSliderChange($any($event.target).value)"
+                                  aria-label="Maximum price">
                         </div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="togo-contact-input mb-0">
-                        <div class="togo-tour-grid-select-wrap">
-                            <div class="togo-tour-grid-select">
-                                <select class="wide w-100 p-2 rounded-3 border" [(ngModel)]="filters.difficulty" (change)="applyFilters()">
-                                    <option [ngValue]="undefined">All Difficulty Levels</option>
-                                    <option value="easy">Easy / Family Friendly</option>
-                                    <option value="moderate">Moderate Expedition</option>
-                                    <option value="challenging">Challenging Trek</option>
-                                </select>
-                            </div>
+
+                        <!-- Min & Max Price Input Boxes -->
+                        <div class="input-range d-flex justify-content-between gap-2">
+                           <div class="input-range-item">
+                              <h4 class="input-range-item-title">Min. price</h4>
+                              <div class="togo-price-input-box">
+                                 <span>$</span>
+                                 <input type="number"
+                                        [min]="priceBounds().min"
+                                        [max]="sliderMax()"
+                                        [ngModel]="sliderMin()"
+                                        (ngModelChange)="onMinSliderChange($event)"
+                                        placeholder="Min">
+                              </div>
+                           </div>
+                           <div class="input-range-item">
+                              <h4 class="input-range-item-title">Max. price</h4>
+                              <div class="togo-price-input-box">
+                                 <span>$</span>
+                                 <input type="number"
+                                        [min]="sliderMin()"
+                                        [max]="priceBounds().max"
+                                        [ngModel]="sliderMax()"
+                                        (ngModelChange)="onMaxSliderChange($event)"
+                                        placeholder="Max">
+                              </div>
+                           </div>
                         </div>
-                    </div>
-                </div>
-                <div class="col-lg-2 col-md-6 d-flex gap-2">
-                    <button class="togo-btn-primary flex-fill text-center py-2" (click)="applyFilters()">Filter</button>
-                    <button class="btn btn-outline-secondary rounded-3 px-3 d-flex align-items-center justify-content-center" (click)="resetFilters()" title="Reset Filters"><i class="hgi hgi-stroke hgi-rounded hgi-arrow-reload-horizontal"></i></button>
-                </div>
+
+                     </div>
+                  </div>
+               </div>
+
+               <!-- Destinations -->
+               <div class="togo-tour-widget" *ngIf="destinations().length > 0">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('destinations')" style="cursor: pointer;">
+                     Destinations
+                     <span class="icon" [class.rotated]="!openWidgets()['destinations']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['destinations']">
+                     <ul>
+                        <li *ngFor="let dest of destinations()">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'dest-' + dest.id"
+                                     type="checkbox"
+                                     [checked]="selectedDestinationIds().includes(dest.id)"
+                                     (change)="toggleDestination(dest.id)">
+                              <label [for]="'dest-' + dest.id">{{ dest.name }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Tour Styles (Categories) -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('styles')" style="cursor: pointer;">
+                     Tour styles
+                     <span class="icon" [class.rotated]="!openWidgets()['styles']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['styles']">
+                     <ul>
+                        <li *ngFor="let cat of categories">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'cat-' + cat"
+                                     type="checkbox"
+                                     [checked]="selectedCategories().includes(cat)"
+                                     (change)="toggleCategory(cat)">
+                              <label [for]="'cat-' + cat">{{ cat }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Difficulty -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('difficulty')" style="cursor: pointer;">
+                     Difficulty
+                     <span class="icon" [class.rotated]="!openWidgets()['difficulty']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['difficulty']">
+                     <ul>
+                        <li *ngFor="let diff of difficulties">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'diff-' + diff"
+                                     type="checkbox"
+                                     [checked]="selectedDifficulties().includes(diff)"
+                                     (change)="toggleDifficulty(diff)">
+                              <label [for]="'diff-' + diff">{{ diff }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Duration -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('duration')" style="cursor: pointer;">
+                     Duration
+                     <span class="icon" [class.rotated]="!openWidgets()['duration']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['duration']">
+                     <ul>
+                        <li *ngFor="let dur of durations">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'dur-' + dur.key"
+                                     type="checkbox"
+                                     [checked]="selectedDurations().includes(dur.key)"
+                                     (change)="toggleDuration(dur.key)">
+                              <label [for]="'dur-' + dur.key">{{ dur.label }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
             </div>
-        </div>
+         </div>
 
-        <!-- Tours Grid -->
-        <div *ngIf="isLoading" class="text-center py-5">
-            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-            <p class="text-muted mt-3">Loading tour packages...</p>
-        </div>
+         <!-- Main Column: Tours Grid/List (smoothly resizes when map opens/closes) -->
+         <div class="togo-split-main">
+            <div class="togo-tour-grid-wrapper">
 
-        <div *ngIf="!isLoading && tours.length === 0" class="text-center py-5 togo-contact-wrapper bg-white rounded-4 p-5">
-            <i class="hgi hgi-stroke hgi-rounded hgi-compass-01 fs-48 text-muted mb-3 d-block"></i>
-            <h4 class="togo-section-title mb-2">No Tour Packages Found</h4>
-            <p class="text-muted mb-4">Try resetting filters to explore all available travel adventures.</p>
-            <button class="togo-btn-primary py-2 px-4" (click)="resetFilters()">View All Packages</button>
-        </div>
+               <!-- Top Bar -->
+               <div class="togo-tour-grid-top-bar d-flex align-items-center justify-content-between flex-wrap gap-3 mb-30">
+                  <div class="togo-tour-grid-filter-clear">
+                     <i>
+                        <ng-container *ngIf="totalItems() > 0; else zeroCount">
+                           Showing {{ meta().from }}&ndash;{{ meta().to }} of {{ totalItems() }} {{ totalItems() === 1 ? 'tour' : 'tours' }}
+                        </ng-container>
+                        <ng-template #zeroCount>0 tours found</ng-template>
+                        <a *ngIf="hasActiveFilters()" class="line-border ms-2" href="javascript:void(0);" (click)="resetFilters()">
+                           <span>Clear filter</span>
+                        </a>
+                     </i>
+                  </div>
 
-        <div *ngIf="!isLoading && tours.length > 0" class="row">
-            <div *ngFor="let tour of tours" class="col-xl-4 col-lg-6 col-md-6 col-12 mb-40">
-                <div class="togo-tour-item bg-white rounded-4 overflow-hidden shadow-sm h-100 d-flex flex-column justify-content-between border">
-                    
-                    <!-- Tour Media Image -->
-                    <div class="position-relative overflow-hidden" style="height: 250px;">
-                        <img [src]="tour.cover_image" [alt]="tour.title" class="w-100 h-100 object-fit-cover transition">
-                        <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill fs-12 text-white">
-                            <i class="hgi hgi-stroke hgi-rounded hgi-time-quarter-past me-1 text-warning"></i> {{ tour.duration_days }} Days / {{ tour.duration_nights }} Nights
-                        </span>
-                        <span *ngIf="tour.discount_price" class="badge bg-danger position-absolute top-0 end-0 m-3 px-3 py-2 rounded-pill fs-12 fw-bold">
-                            Save ${{ tour.base_price - tour.discount_price }}
-                        </span>
-                    </div>
+                  <div class="d-flex align-items-center gap-3 flex-wrap">
+                     <!-- Grid / List View Toggle -->
+                     <div class="togo-view-switcher" role="group" aria-label="View mode">
+                        <button type="button"
+                                class="togo-view-btn"
+                                [class.active]="viewMode() === 'grid'"
+                                (click)="setViewMode('grid')"
+                                title="Grid View">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                              <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+                              <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+                              <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+                              <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+                           </svg>
+                        </button>
+                        <button type="button"
+                                class="togo-view-btn"
+                                [class.active]="viewMode() === 'list'"
+                                (click)="setViewMode('list')"
+                                title="List View">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                              <path d="M8 6H21M8 12H21M8 18H21M3 6H3.01M3 12H3.01M3 18H3.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                           </svg>
+                        </button>
+                        <button type="button"
+                                class="togo-view-btn"
+                                [class.active]="mapOpen()"
+                                (click)="toggleMapPanel()"
+                                [title]="mapOpen() ? 'Hide Map' : 'Show Map'">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18" fill="none">
+                              <path d="M2.25 6.44461C2.25 5.29958 2.25 4.72707 2.54448 4.39315C2.64903 4.2746 2.7761 4.17971 2.91772 4.11443C3.97984 3.62487 5.37135 4.91379 6.49433 4.87406C6.64285 4.86881 6.79051 4.84832 6.93514 4.8129C8.57301 4.41177 9.59889 2.50343 11.2838 2.26966C12.2492 2.1357 13.3086 2.71908 14.2115 3.0309C14.954 3.28733 15.3253 3.41555 15.5376 3.7208C15.75 4.02605 15.75 4.43151 15.75 5.24243V11.5586C15.75 12.7036 15.75 13.2761 15.4555 13.6101C15.351 13.7286 15.2239 13.8235 15.0823 13.8888C14.0202 14.3783 12.6287 13.0894 11.5057 13.1292C11.3571 13.1344 11.2095 13.1549 11.0649 13.1903C9.42699 13.5914 8.40111 15.4998 6.71619 15.7336C5.75518 15.8669 3.08078 15.1714 2.46235 14.2824C2.25 13.9772 2.25 13.5717 2.25 12.7608V6.44461Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M6.75 4.90601V15.5973" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M11.25 2.38599V13.0773" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           </svg>
+                        </button>
+                     </div>
 
-                    <!-- Tour Content -->
-                    <div class="p-4 d-flex flex-column justify-content-between flex-grow-1">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-center mb-2 fs-13 text-muted">
-                                <span><i class="hgi hgi-stroke hgi-rounded hgi-location-01 text-primary me-1"></i> {{ tour.meeting_point || 'City Hub Departure' }}</span>
-                                <span class="text-warning fw-bold"><i class="hgi hgi-stroke hgi-rounded hgi-star"></i> {{ tour.rating }} ({{ tour.reviews_count }})</span>
-                            </div>
+                     <!-- Working Angular-Owned Pill Sort Dropdown -->
+                     <div class="togo-custom-sort position-relative">
+                        <button type="button"
+                                class="togo-sort-pill"
+                                [class.open]="sortDropdownOpen()"
+                                (click)="toggleSortDropdown($event)">
+                           <span>{{ currentSortLabel() }}</span>
+                           <svg xmlns="http://www.w3.org/2000/svg" width="13" height="8" viewBox="0 0 14 8" fill="none" class="togo-sort-chevron">
+                              <path d="M1 1L7 7L13 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                           </svg>
+                        </button>
+                        <ul class="togo-sort-menu" *ngIf="sortDropdownOpen()">
+                           <li *ngFor="let opt of sortOptions">
+                              <button type="button"
+                                      class="togo-sort-option"
+                                      [class.active]="sortBy() === opt.value"
+                                      (click)="selectSort(opt.value, $event)">
+                                 {{ opt.label }}
+                              </button>
+                           </li>
+                        </ul>
+                     </div>
+                  </div>
+               </div>
 
-                            <h5 class="togo-section-title fs-18 mb-2">
-                                <a [routerLink]="['/tours', tour.slug]" class="text-dark text-decoration-none hover-primary">{{ tour.title }}</a>
-                            </h5>
+               <!-- Loading State -->
+               <div *ngIf="isLoading()" class="text-center py-5">
+                  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+                  <p class="text-muted mt-3">Loading tour packages...</p>
+               </div>
 
-                            <p class="text-secondary fs-14 mb-3" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                                {{ tour.overview }}
-                            </p>
+               <!-- Empty State -->
+               <div *ngIf="!isLoading() && tours().length === 0" class="text-center py-5 bg-white rounded-4 p-5 border">
+                  <h4 class="togo-section-title fs-24 mb-2">No Tour Packages Found</h4>
+                  <p class="text-muted mb-4">Try clearing or adjusting your filters to see all available tours.</p>
+                  <button type="button" class="togo-btn-primary py-2 px-4" (click)="resetFilters()">Clear Filters</button>
+               </div>
+
+               <!-- ═════════════════════════════════════════════════════════ -->
+               <!-- GRID VIEW (Togo tour-grid.html style-9)                   -->
+               <!-- ═════════════════════════════════════════════════════════ -->
+               <div *ngIf="!isLoading() && tours().length > 0 && viewMode() === 'grid'" class="togo-tour-grid-item-box">
+                  <div class="row">
+                     <div *ngFor="let tour of tours()" [class]="mapOpen() ? 'col-lg-6 col-md-6' : 'col-lg-4 col-md-6'">
+                        <div class="togo-tour-card style-9 mb-24" [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id">
+
+                           <!-- Card Thumbnail with Togo Swiper Slider (No anchor wrapper) -->
+                           <div class="togo-tour-2-card-thumb p-relative mb-20">
+                              <div class="togo-card-slider"
+                                   *ngIf="getTourImages(tour) as imgs"
+                                   (pointerdown)="onPointerDown(tour.id, $event)"
+                                   (pointermove)="onPointerMove(tour.id, $event)"
+                                   (pointerup)="onPointerUp(tour, $event)"
+                                   (pointerleave)="onPointerCancel(tour.id)"
+                                   (pointercancel)="onPointerCancel(tour.id)">
+                                 <div class="togo-card-slider-track"
+                                      [class.dragging]="isDragging(tour.id)"
+                                      [style.transform]="getTrackTransform(tour.id)">
+                                    <div class="togo-card-slide" *ngFor="let img of imgs">
+                                       <img [src]="img" [alt]="tour.title" draggable="false" loading="lazy" class="w-100 togo-card-img">
+                                    </div>
+                                 </div>
+
+                                 <button type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.75 11.25L4.5 7L8.75 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                 </button>
+                                 <button type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5.25 11.25L9.5 7L5.25 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                 </button>
+
+                                 <div class="togo-slide-dots">
+                                    <button type="button"
+                                            *ngFor="let img of imgs; let idx = index"
+                                            class="togo-slide-dot"
+                                            [class.active]="getSlideIndex(tour.id) === idx"
+                                            (click)="setSlideIndex(tour.id, idx, $event)"
+                                            [attr.aria-label]="'Slide ' + (idx + 1)">
+                                    </button>
+                                 </div>
+                              </div>
+
+                              <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeGrid">
+                                 <span>{{ discountPercent(tour) }}% off</span>
+                              </div>
+                              <ng-template #featuredBadgeGrid>
+                                 <div class="togo-tour-card-sell" *ngIf="tour.is_featured">
+                                    <span>
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                          <path d="M12.8455 10.8016C12.0605 12.6799 10.2039 14 8.03863 14C5.16311 14 2.83203 11.6719 2.83203 8.8C2.83203 5.92812 3.92573 4.75384 5.63559 2C8.83965 3.39996 8.83965 7.6 8.83965 7.6C8.83965 7.6 9.89199 5.57467 12.0437 4.6C12.7336 6.62791 13.6639 8.8435 12.8455 10.8016Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                          <path d="M8.0013 12C6.16035 12 4.66797 10.5076 4.66797 8.66663" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                       </svg>
+                                       Best seller
+                                    </span>
+                                 </div>
+                              </ng-template>
+
+                              <div class="togo-tour-card-wishlist"
+                                   [class.wishlisted]="isWishlisted(tour.id)"
+                                   (click)="toggleWishlist(tour.id, $event)"
+                                   title="Save to wishlist">
+                                 <span>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" [attr.fill]="isWishlisted(tour.id) ? '#FD4C5C' : 'none'" xmlns="http://www.w3.org/2000/svg">
+                                       <path d="M7.75 3.5C5.12665 3.5 3 5.75956 3 8.54688C3 14.125 12 20.5 12 20.5C12 20.5 21 14.125 21 8.54688C21 5.09375 18.8734 3.5 16.25 3.5C14.39 3.5 12.7796 4.63593 12 6.2905C11.2204 4.63593 9.61003 3.5 7.75 3.5Z"
+                                             [attr.stroke]="isWishlisted(tour.id) ? '#FD4C5C' : 'currentColor'"
+                                             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                 </span>
+                              </div>
+                           </div>
+
+                           <!-- Card Content -->
+                           <div class="togo-tour-2-card-content">
+                              <div class="togo-tour-2-card-review-box d-flex align-items-center mb-10">
+                                 <div class="togo-tour-card-review">
+                                    <span class="togo-tour-card-rating">
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" fill="none">
+                                          <path d="M8.14444 1.1255C7.86859 0.624834 7.13922 0.624834 6.86337 1.1255C6.7131 1.39824 6.56892 1.67464 6.43102 1.95452C5.99678 2.83586 5.62475 3.75175 5.3205 4.69678C5.21642 5.02005 4.90717 5.24456 4.55323 5.25396C3.71798 5.27613 2.88426 5.34486 2.05751 5.46154C1.82139 5.49487 1.58653 5.53196 1.35299 5.57276C0.77229 5.67422 0.554393 6.33631 0.966756 6.7398C1.06082 6.83184 1.15568 6.92312 1.25133 7.01361C1.96657 7.6903 2.72579 8.32337 3.52443 8.90839C3.79989 9.11016 3.91312 9.45632 3.80784 9.77228C3.47801 10.7622 3.22274 11.7847 3.04848 12.8337C3.01353 13.0441 2.98184 13.2555 2.95346 13.4679C2.87786 14.0339 3.48427 14.4336 4.01063 14.1638C4.19851 14.0675 4.38474 13.9685 4.56925 13.8669C5.4158 13.401 6.22628 12.8802 6.99559 12.3096C7.29418 12.0881 7.71363 12.0881 8.01222 12.3096C8.78154 12.8802 9.59201 13.401 10.4386 13.8669C10.6231 13.9685 10.8093 14.0675 10.9972 14.1638C11.5235 14.4336 12.13 14.0339 12.0543 13.4679C12.026 13.2555 11.9943 13.0441 11.9593 12.8337C11.7851 11.7847 11.5298 10.7622 11.2 9.77228C11.0947 9.45632 11.2079 9.11016 11.4834 8.90839C12.282 8.32337 13.0412 7.6903 13.7565 7.01361C13.8521 6.92312 13.947 6.83184 14.0411 6.7398C14.4534 6.3363 14.2355 5.67422 13.6548 5.57276C13.4213 5.53196 13.1864 5.49487 12.9503 5.46154C12.1236 5.34486 11.2898 5.27613 10.4546 5.25396C10.1006 5.24456 9.79139 5.02005 9.68732 4.69678C9.38306 3.75175 9.01104 2.83586 8.57679 1.95452C8.43889 1.67464 8.29472 1.39824 8.14444 1.1255Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                       </svg>
+                                       {{ tour.rating || '4.9' }}
+                                    </span>
+                                    <span class="togo-tour-card-rating-count">({{ tour.reviews_count || 0 }})</span>
+                                 </div>
+                                 <h3 class="togo-tour-card-meta">
+                                    {{ tour.destination?.name || tour.destination?.country || 'Pakistan' }}
+                                 </h3>
+                              </div>
+
+                              <h4 class="togo-tour-2-card-title">
+                                 <a [routerLink]="['/tours', tour.slug]">{{ tour.title }}</a>
+                              </h4>
+
+                              <div class="togo-tour-card-meta-wrap">
+                                 <h5 class="togo-tour-card-meta">
+                                    <span>
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                          <path d="M9 4.5V9L7.125 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                          <circle cx="9" cy="9" r="6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></circle>
+                                       </svg>
+                                    </span>
+                                    {{ tour.duration_days }} {{ tour.duration_days === 1 ? 'day' : 'days' }}
+                                 </h5>
+                                 <h5 class="togo-tour-card-meta">
+                                    <span>
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="13" viewBox="0 0 15 13" fill="none">
+                                          <path d="M11.25 12C11.25 10.7574 9.57107 9.75 7.5 9.75C5.42893 9.75 3.75 10.7574 3.75 12M14.25 9.75028C14.25 8.82764 13.3244 8.0347 12 7.6875M0.75 9.75028C0.75 8.82764 1.67557 8.0347 3 7.6875M12 4.67708C12.4603 4.26509 12.75 3.66637 12.75 3C12.75 1.75736 11.7426 0.75 10.5 0.75C9.92373 0.75 9.39807 0.96664 9 1.32292M3 4.67708C2.53969 4.26509 2.25 3.66637 2.25 3C2.25 1.75736 3.25736 0.75 4.5 0.75C5.07627 0.75 5.60193 0.96664 6 1.32292M7.5 7.5C6.25736 7.5 5.25 6.49264 5.25 5.25C5.25 4.00736 6.25736 3 7.5 3C8.74264 3 9.75 4.00736 9.75 5.25C9.75 6.49264 8.74264 7.5 7.5 7.5Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                       </svg>
+                                    </span>
+                                    1 - {{ $any(tour).group_size_max || tour.max_group_size || 20 }}
+                                 </h5>
+                              </div>
+
+                              <div class="togo-tour-card-bottom d-flex justify-content-between align-items-center">
+                                 <div class="togo-tour-card-price">
+                                    <span class="togo-tour-card-price-prefix">from</span>
+                                    <span class="togo-tour-card-price-regular">${{ (tour.discount_price || tour.base_price) | number }}</span>
+                                    <span class="togo-tour-card-price-prefix">/person</span>
+                                 </div>
+                                 <div class="togo-tour-card-map">
+                                    <a href="javascript:void(0);"
+                                       (click)="openTourOnMap(tour, $event)"
+                                       [class.active-map-btn]="mapOpen() && activeMapTour()?.id === tour.id"
+                                       title="Show on Map">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                             <path d="M2.25 6.44461C2.25 5.29958 2.25 4.72707 2.54448 4.39315C2.64903 4.2746 2.7761 4.17971 2.91772 4.11443C3.97984 3.62487 5.37135 4.91379 6.49433 4.87406C6.64285 4.86881 6.79051 4.84832 6.93514 4.8129C8.57301 4.41177 9.59889 2.50343 11.2838 2.26966C12.2492 2.1357 13.3086 2.71908 14.2115 3.0309C14.954 3.28733 15.3253 3.41555 15.5376 3.7208C15.75 4.02605 15.75 4.43151 15.75 5.24243V11.5586C15.75 12.7036 15.75 13.2761 15.4555 13.6101C15.351 13.7286 15.2239 13.8235 15.0823 13.8888C14.0202 14.3783 12.6287 13.0894 11.5057 13.1292C11.3571 13.1344 11.2095 13.1549 11.0649 13.1903C9.42699 13.5914 8.40111 15.4998 6.71619 15.7336C5.75518 15.8669 3.08078 15.1714 2.46235 14.2824C2.25 13.9772 2.25 13.5717 2.25 12.7608V6.44461Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                             <path d="M6.75 4.90601V15.5973" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                             <path d="M11.25 2.38599V13.0773" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                          </svg>
+                                       </span>
+                                    </a>
+                                 </div>
+                              </div>
+                           </div>
+
                         </div>
+                     </div>
+                  </div>
+               </div>
 
-                        <!-- Price & CTA -->
-                        <div class="pt-3 border-top d-flex justify-content-between align-items-center mt-3">
-                            <div>
-                                <span class="fs-12 text-muted d-block">From</span>
-                                <span class="fs-22 fw-bold text-primary font-bebas">${{ tour.discount_price || tour.base_price }}</span>
-                                <span *ngIf="tour.discount_price" class="fs-13 text-muted text-decoration-line-through ms-1">${{ tour.base_price }}</span>
-                            </div>
-                            <a [routerLink]="['/tours', tour.slug]" class="togo-btn-primary py-2 px-3 fs-13">
-                                Explore Itinerary &rarr;
-                            </a>
+               <!-- ═════════════════════════════════════════════════════════ -->
+               <!-- LIST VIEW (Togo tour-list.html style-list list-filter)    -->
+               <!-- ═════════════════════════════════════════════════════════ -->
+               <div *ngIf="!isLoading() && tours().length > 0 && viewMode() === 'list'" class="togo-tour-grid-item-box">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div *ngFor="let tour of tours()" class="togo-tour-card style-list list-filter mb-24" [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id">
+                           <div class="togo-tour-list-left">
+                              <div class="togo-tour-2-card-thumb p-relative">
+                                 <div class="togo-card-slider togo-list-slider"
+                                      *ngIf="getTourImages(tour) as imgs"
+                                      (pointerdown)="onPointerDown(tour.id, $event)"
+                                      (pointermove)="onPointerMove(tour.id, $event)"
+                                      (pointerup)="onPointerUp(tour, $event)"
+                                      (pointerleave)="onPointerCancel(tour.id)"
+                                      (pointercancel)="onPointerCancel(tour.id)">
+                                    <div class="togo-card-slider-track"
+                                         [class.dragging]="isDragging(tour.id)"
+                                         [style.transform]="getTrackTransform(tour.id)">
+                                       <div class="togo-card-slide" *ngFor="let img of imgs">
+                                          <img [src]="img" [alt]="tour.title" draggable="false" loading="lazy" class="w-100 togo-list-img">
+                                       </div>
+                                    </div>
+
+                                    <button type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
+                                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.75 11.25L4.5 7L8.75 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </button>
+                                    <button type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
+                                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5.25 11.25L9.5 7L5.25 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </button>
+
+                                    <div class="togo-slide-dots">
+                                       <button type="button"
+                                               *ngFor="let img of imgs; let idx = index"
+                                               class="togo-slide-dot"
+                                               [class.active]="getSlideIndex(tour.id) === idx"
+                                               (click)="setSlideIndex(tour.id, idx, $event)"
+                                               [attr.aria-label]="'Slide ' + (idx + 1)">
+                                       </button>
+                                    </div>
+                                 </div>
+
+                                 <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeList">
+                                    <span>{{ discountPercent(tour) }}% off</span>
+                                 </div>
+                                 <ng-template #featuredBadgeList>
+                                    <div class="togo-tour-card-sell" *ngIf="tour.is_featured">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                             <path d="M12.8455 10.8016C12.0605 12.6799 10.2039 14 8.03863 14C5.16311 14 2.83203 11.6719 2.83203 8.8C2.83203 5.92812 3.92573 4.75384 5.63559 2C8.83965 3.39996 8.83965 7.6 8.83965 7.6C8.83965 7.6 9.89199 5.57467 12.0437 4.6C12.7336 6.62791 13.6639 8.8435 12.8455 10.8016Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                             <path d="M8.0013 12C6.16035 12 4.66797 10.5076 4.66797 8.66663" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                          </svg>
+                                          Best seller
+                                       </span>
+                                    </div>
+                                 </ng-template>
+
+                                 <div class="togo-tour-card-wishlist"
+                                      [class.wishlisted]="isWishlisted(tour.id)"
+                                      (click)="toggleWishlist(tour.id, $event)"
+                                      title="Save to wishlist">
+                                    <span>
+                                       <svg width="20" height="20" viewBox="0 0 24 24" [attr.fill]="isWishlisted(tour.id) ? '#FD4C5C' : 'none'" xmlns="http://www.w3.org/2000/svg">
+                                          <path d="M7.75 3.5C5.12665 3.5 3 5.75956 3 8.54688C3 14.125 12 20.5 12 20.5C12 20.5 21 14.125 21 8.54688C21 5.09375 18.8734 3.5 16.25 3.5C14.39 3.5 12.7796 4.63593 12 6.2905C11.2204 4.63593 9.61003 3.5 7.75 3.5Z"
+                                                [attr.stroke]="isWishlisted(tour.id) ? '#FD4C5C' : 'currentColor'"
+                                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                       </svg>
+                                    </span>
+                                 </div>
+                              </div>
+
+                              <div class="togo-tour-2-card-content">
+                                 <div class="togo-tour-2-card-review-box d-flex align-items-center mb-10">
+                                    <div class="togo-tour-card-review">
+                                       <span class="togo-tour-card-rating">
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" fill="none">
+                                             <path d="M8.14444 1.1255C7.86859 0.624834 7.13922 0.624834 6.86337 1.1255C6.7131 1.39824 6.56892 1.67464 6.43102 1.95452C5.99678 2.83586 5.62475 3.75175 5.3205 4.69678C5.21642 5.02005 4.90717 5.24456 4.55323 5.25396C3.71798 5.27613 2.88426 5.34486 2.05751 5.46154C1.82139 5.49487 1.58653 5.53196 1.35299 5.57276C0.77229 5.67422 0.554393 6.33631 0.966756 6.7398C1.06082 6.83184 1.15568 6.92312 1.25133 7.01361C1.96657 7.6903 2.72579 8.32337 3.52443 8.90839C3.79989 9.11016 3.91312 9.45632 3.80784 9.77228C3.47801 10.7622 3.22274 11.7847 3.04848 12.8337C3.01353 13.0441 2.98184 13.2555 2.95346 13.4679C2.87786 14.0339 3.48427 14.4336 4.01063 14.1638C4.19851 14.0675 4.38474 13.9685 4.56925 13.8669C5.4158 13.401 6.22628 12.8802 6.99559 12.3096C7.29418 12.0881 7.71363 12.0881 8.01222 12.3096C8.78154 12.8802 9.59201 13.401 10.4386 13.8669C10.6231 13.9685 10.8093 14.0675 10.9972 14.1638C11.5235 14.4336 12.13 14.0339 12.0543 13.4679C12.026 13.2555 11.9943 13.0441 11.9593 12.8337C11.7851 11.7847 11.5298 10.7622 11.2 9.77228C11.0947 9.45632 11.2079 9.11016 11.4834 8.90839C12.282 8.32337 13.0412 7.6903 13.7565 7.01361C13.8521 6.92312 13.947 6.83184 14.0411 6.7398C14.4534 6.3363 14.2355 5.67422 13.6548 5.57276C13.4213 5.53196 13.1864 5.49487 12.9503 5.46154C12.1236 5.34486 11.2898 5.27613 10.4546 5.25396C10.1006 5.24456 9.79139 5.02005 9.68732 4.69678C9.38306 3.75175 9.01104 2.83586 8.57679 1.95452C8.43889 1.67464 8.29472 1.39824 8.14444 1.1255Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                          </svg>
+                                          {{ tour.rating || '4.9' }}
+                                       </span>
+                                       <span class="togo-tour-card-rating-count">({{ tour.reviews_count || 0 }})</span>
+                                    </div>
+                                    <h5 class="togo-tour-card-meta">
+                                       {{ tour.destination?.name || tour.destination?.country || 'Pakistan' }}
+                                    </h5>
+                                 </div>
+
+                                 <h4 class="togo-tour-2-card-title">
+                                    <a [routerLink]="['/tours', tour.slug]">{{ tour.title }}</a>
+                                 </h4>
+
+                                 <div class="togo-tour-card-meta-wrap">
+                                    <h5 class="togo-tour-card-meta">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                             <path d="M9 4.5V9L7.125 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                             <circle cx="9" cy="9" r="6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></circle>
+                                          </svg>
+                                       </span>
+                                       {{ tour.duration_days }} {{ tour.duration_days === 1 ? 'day' : 'days' }}
+                                    </h5>
+                                    <h5 class="togo-tour-card-meta">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="13" viewBox="0 0 15 13" fill="none">
+                                             <path d="M11.25 12C11.25 10.7574 9.57107 9.75 7.5 9.75C5.42893 9.75 3.75 10.7574 3.75 12M14.25 9.75028C14.25 8.82764 13.3244 8.0347 12 7.6875M0.75 9.75028C0.75 8.82764 1.67557 8.0347 3 7.6875M12 4.67708C12.4603 4.26509 12.75 3.66637 12.75 3C12.75 1.75736 11.7426 0.75 10.5 0.75C9.92373 0.75 9.39807 0.96664 9 1.32292M3 4.67708C2.53969 4.26509 2.25 3.66637 2.25 3C2.25 1.75736 3.25736 0.75 4.5 0.75C5.07627 0.75 5.60193 0.96664 6 1.32292M7.5 7.5C6.25736 7.5 5.25 6.49264 5.25 5.25C5.25 4.00736 6.25736 3 7.5 3C8.74264 3 9.75 4.00736 9.75 5.25C9.75 6.49264 8.74264 7.5 7.5 7.5Z" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                          </svg>
+                                       </span>
+                                       1 - {{ $any(tour).group_size_max || tour.max_group_size || 20 }}
+                                    </h5>
+                                    <h5 class="togo-tour-card-meta">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" fill="none">
+                                             <path d="M7.5 14.25L13.5986 11.0937C13.8352 10.9712 13.9535 10.91 14.0399 10.8198C14.1163 10.74 14.1743 10.6443 14.2098 10.5394C14.25 10.4209 14.25 10.2875 14.25 10.0208C14.25 8.73893 14.25 6.0513 14.25 4.14955M7.5 14.25L1.40145 11.0937C1.16481 10.9712 1.04649 10.91 0.960119 10.8198C0.883733 10.74 0.825715 10.6443 0.790179 10.5394C0.75 10.4209 0.75 10.2869 0.75 10.019V4.14955M7.5 14.25C7.5 14.25 7.5 10.1074 7.5 7.45304M14.25 4.14955C11.614 5.43964 10.136 6.16295 7.5 7.45304M14.25 4.14955C12.932 3.46741 12.193 3.08496 10.875 2.40282M0.75 4.14955L6.95145 0.939991C7.15235 0.83601 7.25281 0.78402 7.35843 0.763577C7.45195 0.745474 7.54805 0.745474 7.64158 0.763577C7.74719 0.78402 7.8474 0.835885 8.04783 0.939614C8.74965 1.30284 9.98195 1.94062 10.875 2.40282M0.75 4.14955C0.75 4.14955 2.80698 5.15625 4.125 5.80129M7.5 7.45304C6.18198 6.808 5.44302 6.44634 4.125 5.80129M4.125 5.80129C6.76104 4.47411 8.23896 3.73 10.875 2.40282M4.125 5.80129C4.125 6.44634 4.125 6.808 4.125 7.45304" stroke="#111111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                          </svg>
+                                       </span>
+                                       {{ tour.category || 'Guided Tour' }}
+                                    </h5>
+                                 </div>
+
+                                 <div class="togo-tour-card-bottom">
+                                    <p class="m-0 togo-list-excerpt">
+                                       {{ tour.overview || 'Curated travel experience with guided transport, handpicked stays, and verified local experts.' }}
+                                    </p>
+                                 </div>
+                              </div>
+                           </div>
+
+                           <div class="togo-tour-list-right">
+                              <div class="togo-tour-card-price mb-15">
+                                 <span class="togo-tour-card-price-prefix">from</span>
+                                 <span class="togo-tour-card-price-regular">${{ (tour.discount_price || tour.base_price) | number }}</span>
+                                 <span class="togo-tour-card-price-prefix">/person</span>
+                              </div>
+                              <div class="togo-tour-list-btn mb-12">
+                                 <a [routerLink]="['/tours', tour.slug]" class="togo-btn-primary">View tour</a>
+                              </div>
+                              <div class="togo-tour-list-map-btn">
+                                 <a class="togo-btn-primary bdr-style orange-bdr" href="javascript:void(0);" (click)="openTourOnMap(tour, $event)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                       <path d="M2.25 6.44461C2.25 5.29958 2.25 4.72707 2.54448 4.39315C2.64903 4.2746 2.7761 4.17971 2.91772 4.11443C3.97984 3.62487 5.37135 4.91379 6.49433 4.87406C6.64285 4.86881 6.79051 4.84832 6.93514 4.8129C8.57301 4.41177 9.59889 2.50343 11.2838 2.26966C12.2492 2.1357 13.3086 2.71908 14.2115 3.0309C14.954 3.28733 15.3253 3.41555 15.5376 3.7208C15.75 4.02605 15.75 4.43151 15.75 5.24243V11.5586C15.75 12.7036 15.75 13.2761 15.4555 13.6101C15.351 13.7286 15.2239 13.8235 15.0823 13.8888C14.0202 14.3783 12.6287 13.0894 11.5057 13.1292C11.3571 13.1344 11.2095 13.1549 11.0649 13.1903C9.42699 13.5914 8.40111 15.4998 6.71619 15.7336C5.75518 15.8669 3.08078 15.1714 2.46235 14.2824C2.25 13.9772 2.25 13.5717 2.25 12.7608V6.44461Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                       <path d="M6.75 4.90601V15.5973" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                       <path d="M11.25 2.38593V13.0772" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    View maps
+                                 </a>
+                              </div>
+                           </div>
                         </div>
-                    </div>
+                     </div>
+                  </div>
+               </div>
 
-                </div>
+               <!-- Togo Server-Side Pagination -->
+               <div class="row" *ngIf="!isLoading() && totalPages() > 1">
+                  <div class="togo-tour-pagination mt-20">
+                     <div class="col-lg-12">
+                        <div class="togo-pagination">
+                           <nav>
+                              <ul>
+                                 <li *ngIf="currentPage() > 1">
+                                    <a href="javascript:void(0);" class="prev" (click)="goToPage(currentPage() - 1)" aria-label="Previous page">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="7" height="13" viewBox="0 0 7 13" fill="none" style="transform: rotate(180deg);">
+                                             <path d="M0.75 11.75L6.25 6.25L0.75 0.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                          </svg>
+                                       </span>
+                                    </a>
+                                 </li>
+                                 <ng-container *ngFor="let p of visiblePages()">
+                                    <li *ngIf="p === '...'">
+                                       <a href="javascript:void(0);" style="pointer-events: none;">...</a>
+                                    </li>
+                                    <li *ngIf="p !== '...'">
+                                       <a href="javascript:void(0);"
+                                          [class.active]="p === currentPage()"
+                                          (click)="goToPage(+p)">
+                                          {{ p }}
+                                       </a>
+                                    </li>
+                                 </ng-container>
+                                 <li *ngIf="currentPage() < totalPages()">
+                                    <a href="javascript:void(0);" class="next" (click)="goToPage(currentPage() + 1)" aria-label="Next page">
+                                       <span>
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="7" height="13" viewBox="0 0 7 13" fill="none">
+                                             <path d="M0.75 11.75L6.25 6.25L0.75 0.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                          </svg>
+                                       </span>
+                                    </a>
+                                 </li>
+                              </ul>
+                           </nav>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+
             </div>
-        </div>
+         </div>
 
-    </div>
+         <!-- ═════════════════════════════════════════════════════════ -->
+         <!-- STICKY SPLIT-SCREEN MAP (Togo tour-filter-grid-map.html)  -->
+         <!-- ═════════════════════════════════════════════════════════ -->
+         <div class="togo-split-map" #mapCol [class.is-open]="mapOpen()">
+            <div class="togo-sticky-map-panel" #mapPanel *ngIf="mapOpen()">
+               <!-- Close Map Pill -->
+               <button type="button" class="togo-map-close-btn" (click)="closeMapPanel()" title="Close Map">
+                  <span>&times;</span> Close Map
+               </button>
+
+               <!-- Google Map Embed -->
+               <div class="togo-sticky-map-frame">
+                  <iframe
+                     [src]="activeMapEmbedUrl()"
+                     width="100%"
+                     height="100%"
+                     style="border: 0;"
+                     allowfullscreen=""
+                     loading="lazy"
+                     referrerpolicy="no-referrer-when-downgrade">
+                  </iframe>
+               </div>
+
+               <!-- Floating Active Tour Card Overlay (Togo style) -->
+               <div class="togo-map-floating-card" *ngIf="activeMapTour() as mt">
+                  <div class="togo-map-card-inner">
+                     <img [src]="mt.cover_image || 'assets/user/img/tour/tour-1.jpg'" [alt]="mt.title" class="togo-map-card-thumb">
+                     <div class="togo-map-card-body">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                           <span class="togo-map-card-loc">
+                              {{ mt.destination?.name || mt.destination?.country || 'Pakistan' }}
+                           </span>
+                           <span class="togo-map-card-rating">
+                              &#9733; {{ mt.rating || '4.9' }}
+                           </span>
+                        </div>
+                        <h6 class="togo-map-card-title mb-1">
+                           <a [routerLink]="['/tours', mt.slug]">{{ mt.title }}</a>
+                        </h6>
+                        <div class="d-flex align-items-center justify-content-between mt-2">
+                           <div class="togo-tour-card-price">
+                              <span class="togo-tour-card-price-prefix">from</span>
+                              <span class="togo-tour-card-price-regular fs-16">${{ (mt.discount_price || mt.base_price) | number }}</span>
+                              <span class="togo-tour-card-price-prefix">/person</span>
+                           </div>
+                           <a [routerLink]="['/tours', mt.slug]" class="togo-btn-primary py-1 px-3 fs-12">View tour</a>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+      </div>
+   </div>
 </div>
-<!-- Tours area end -->
+<!-- tour grid / list area end -->

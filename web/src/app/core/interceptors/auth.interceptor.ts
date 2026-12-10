@@ -7,30 +7,25 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = typeof window !== 'undefined' ? localStorage.getItem('yte_auth_token') : null;
 
-  let authReq = req;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-YTE-Client': 'Yettoexplore-Web',
+  };
+
   if (token) {
-    authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-    });
-  } else {
-    authReq = req.clone({
-      setHeaders: {
-        Accept: 'application/json',
-      },
-    });
+    headers['Authorization'] = `Bearer ${token}`;
   }
+
+  const authReq = req.clone({ setHeaders: headers });
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
+      if (error.status === 401 && !req.url.includes('/auth/login')) {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('yte_auth_token');
           localStorage.removeItem('yte_user');
         }
-        // Redirect to login if unauthorized
         router.navigate(['/auth'], { queryParams: { returnUrl: router.url } });
       }
       return throwError(() => error);

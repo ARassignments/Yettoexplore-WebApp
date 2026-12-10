@@ -1,0 +1,89 @@
+.tkt-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.tkt-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tkt-kpi-val {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.tkt-row {
+  cursor: pointer;
+}
+
+.tkt-inline-select {
+  width: 125px;
+  font-size: 12px;
+  padding: 3px 8px;
+}
+
+.tkt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.tkt-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 88vh;
+  background: #ffffff;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+.tkt-modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tkt-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.tkt-modal-foot {
+  padding: 14px 20px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+
+.tkt-bubble {
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+}
+
+.tkt-bubble.is-user {
+  background: #f8fafc;
+}
+
+.tkt-bubble.is-admin {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}

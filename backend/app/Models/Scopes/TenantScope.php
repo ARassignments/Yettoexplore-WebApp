@@ -17,8 +17,8 @@ class TenantScope implements Scope
         if (Auth::check()) {
             $user = Auth::user();
 
-            // If user belongs to an agency and is not super_admin or platform_support
-            if ($user->agency_id && !in_array($user->role, ['super_admin', 'platform_support', 'customer'])) {
+            // Scope agency-owned records strictly to the agency_owner's tenant
+            if ($user->agency_id && !$user->isSuperAdmin()) {
                 $builder->where($model->getTable() . '.agency_id', $user->agency_id);
             }
         }

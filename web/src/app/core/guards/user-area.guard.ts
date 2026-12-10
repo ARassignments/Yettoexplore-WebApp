@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { ALLOWED_ROLES } from '../models/user.model';
 
 export const userAreaGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
-  
+
   if (typeof window === 'undefined') {
     return true;
   }
@@ -12,27 +13,12 @@ export const userAreaGuard: CanActivateFn = (route, state) => {
   const userStr = localStorage.getItem('yte_user');
 
   if (!token || !userStr) {
-    // Visitor / Guest is allowed to view public website
     return true;
   }
 
   try {
     const user = JSON.parse(userStr);
-    const nonTravelerRoles = [
-      'super_admin',
-      'agency_owner',
-      'agency_agent',
-      'tour_guide',
-      'tour_manager',
-      'reservation_agent',
-      'agency_accountant',
-      'customer_support'
-    ];
-
-    // If an administrative/agency role is logged in:
-    // They are restricted to the dashboard and cannot visit public website screens unless they are a customer (traveler).
-    if (user && user.role && nonTravelerRoles.includes(user.role)) {
-      // Allow /auth page only if explicitly switching or logging out
+    if (user?.role && ALLOWED_ROLES.includes(user.role)) {
       if (state.url.startsWith('/auth')) {
         return true;
       }

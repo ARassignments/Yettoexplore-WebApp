@@ -1,118 +1,89 @@
 <div class="super-admin-dashboard">
 
-  <!-- ── Top Dynamic Welcome Header ── -->
-  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
-    <div>
-      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-        <h1 class="mb-0 fs-24 fw-bold text-dark">
-          <ng-container [ngSwitch]="currentRole()">
-            <span *ngSwitchCase="'super_admin'">Super Admin Command Center</span>
-            <span *ngSwitchCase="'agency_owner'">Agency Partner Portal &bull; {{ auth.currentUser()?.agency?.name || 'NorthVoyagers Pakistan' }}</span>
-            <span *ngSwitchCase="'agency_agent'">Agency Operations Desk &bull; {{ auth.currentUser()?.agency?.name || 'NorthVoyagers' }}</span>
-            <span *ngSwitchCase="'tour_guide'">Tour Guide & Field Operations Portal</span>
-            <span *ngSwitchDefault>Traveler Hub & Bookings</span>
-          </ng-container>
-        </h1>
-        <span class="badge fs-12 px-2 py-1 fw-bold rounded-pill"
-              [class.bg-danger-transparent]="isSuperAdmin()"
-              [class.text-danger]="isSuperAdmin()"
-              [class.bg-teal-transparent]="isAgencyOwner()"
-              [class.text-teal]="isAgencyOwner()"
-              [class.bg-primary-transparent]="isAgencyAgent()"
-              [class.text-primary]="isAgencyAgent()"
-              [class.bg-success-transparent]="isTourGuide()"
-              [class.text-success]="isTourGuide()"
-              [class.bg-secondary-transparent]="isCustomer()"
-              [class.text-secondary]="isCustomer()">
-          <i class="ti ti-shield-check me-1"></i> {{ currentRole() | uppercase }}
-        </span>
-      </div>
-      <p class="text-muted mb-0">
-        Logged in as <strong class="text-dark">{{ auth.currentUser()?.name || 'Authorized User' }}</strong> ({{ auth.currentUser()?.email }}).
-        <span class="text-primary fw-semibold" *ngIf="!isCustomer()">&bull; Non-traveler restricted session active</span>
-      </p>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <button class="btn btn-outline-primary btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm" (click)="loadAllData()">
-        <i class="ti ti-refresh fs-14"></i> Sync Live Data
-      </button>
-      <a *ngIf="isCustomer()" routerLink="/tours" class="btn btn-primary btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm">
-        <i class="ti ti-external-link fs-14"></i> Explore Tours
-      </a>
-      <button *ngIf="!isCustomer()" class="btn btn-outline-danger btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm" (click)="onLogout()">
-        <i class="ti ti-logout fs-14"></i> Logout
-      </button>
+  <!-- ── Tenant Lock Alert (When Trial Expired) ── -->
+  <div *ngIf="adminService.tenantLockMessage()" class="alert alert-danger border-0 mb-4 p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="ti ti-lock-exclamation fs-20 text-danger"></i>
+      <span class="fw-medium fs-13">{{ adminService.tenantLockMessage() }}</span>
     </div>
   </div>
 
-  <!-- ── Role Context Banner ── -->
-  <div class="alert bg-soft-primary border-0 alert-dismissible fade show mb-4 d-flex align-items-center justify-content-between py-3 px-4 shadow-sm rounded-4 flex-wrap gap-2">
-    <div class="d-flex align-items-center gap-3">
-      <span class="avatar avatar-md rounded-circle bg-primary text-white d-flex align-items-center justify-content-center">
-        <i class="ti ti-sparkles fs-20"></i>
-      </span>
-      <div>
-        <h6 class="mb-0 fw-bold text-dark">
-          <span *ngIf="isSuperAdmin()">Platform Super Admin Governance Active</span>
-          <span *ngIf="isAgencyOwner()">Agency SaaS Partner Management &bull; Verified Tier</span>
-          <span *ngIf="isAgencyAgent()">Agency Operations & Passenger Check-In Desk</span>
-          <span *ngIf="isTourGuide()">Field Tour Guide Portal & Manifest Viewer</span>
-          <span *ngIf="isCustomer()">Verified Traveler Account</span>
-        </h6>
-        <p class="fs-13 text-muted mb-0">
-          Backend: Laravel 11 REST API &bull; Sanctum Authenticated &bull; 
-          <strong>{{ isSuperAdmin() ? 'Global Platform Access' : 'Dedicated SaaS Workspace' }}</strong>
+  <!-- ── DreamsPOS Welcome Wrap Banner + Primary 4 KPI Cards (Overview Tab Only) ── -->
+  <ng-container *ngIf="activeTab() === 'overview'">
+  <div class="welcome-wrap mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap">
+      <div class="mb-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+          <h2 class="mb-0 text-white">Welcome Back, {{ displayUserName() }}</h2>
+          <span class="badge fw-semibold px-2 py-1 fs-11"
+                style="background: rgba(15, 23, 42, 0.24); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3);">
+            {{ isSuperAdmin() ? 'Super Admin' : 'Agency Owner' }}
+          </span>
+        </div>
+        <p class="text-light mb-0" *ngIf="isSuperAdmin()">
+          {{ adminService.stats()?.total_agencies || adminService.agencies().length }} Partner Agencies &bull;
+          {{ adminService.stats()?.total_bookings || filteredBookings.length }} Platform Bookings Active
+        </p>
+        <p class="text-light mb-0" *ngIf="isAgencyOwner()">
+          {{ adminService.trialStatus()?.agency_name || auth.currentUser()?.agency?.name || 'Agency Workspace' }} &bull;
+          {{ adminService.trialStatus()?.is_permanently_free ? 'Permanently Free Tier' : (adminService.trialStatus()?.trial_remaining?.days ?? 14) + ' Days Left in Trial' }}
         </p>
       </div>
+      <div class="d-flex align-items-center flex-wrap mb-1">
+        <button *ngIf="isSuperAdmin()" type="button" class="btn btn-dark btn-md me-2 mb-2" (click)="setTab('agencies')">
+          Agencies
+        </button>
+        <button *ngIf="isSuperAdmin()" type="button" class="btn btn-light btn-md mb-2" (click)="setTab('users')">
+          Users
+        </button>
+        <a *ngIf="isAgencyOwner()" routerLink="/dashboard/tours" class="btn btn-dark btn-md me-2 mb-2">
+          Add Tour
+        </a>
+        <button *ngIf="isAgencyOwner()" type="button" class="btn btn-light btn-md mb-2" (click)="setTab('bookings')">
+          Bookings
+        </button>
+      </div>
     </div>
-    <span class="badge bg-success-transparent text-success px-3 py-2 fw-semibold rounded-pill">
-      <i class="ti ti-lock me-1"></i> Role Protected
-    </span>
+    <div class="welcome-bg">
+      <img src="assets/dashboard/img/bg/welcome-bg-02.svg" alt="img" class="welcome-bg-01">
+      <img src="assets/dashboard/img/bg/welcome-bg-01.svg" alt="img" class="welcome-bg-03">
+    </div>
   </div>
+  <!-- /Welcome Wrap -->
 
-  <!-- ── Primary KPI Cards ── -->
-  <div class="row g-3 mb-4">
-    <!-- GMV / Revenue -->
+  <!-- ── DreamsPOS Primary 4 KPI Cards (sale-widget Theme) ── -->
+  <div class="row">
+    <!-- Total Revenue / GMV -->
     <div class="col-xl-3 col-sm-6 col-12 d-flex">
-      <div class="card bg-primary text-white sale-widget flex-fill border-0 rounded-4 shadow-sm overflow-hidden position-relative">
-        <div class="card-body p-4 d-flex align-items-center">
-          <span class="sale-icon bg-white text-primary rounded-circle d-flex align-items-center justify-content-center me-3 shadow">
-            <i class="ti ti-currency-dollar fs-24"></i>
+      <div class="card bg-primary sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-primary">
+            <i class="ti ti-file-text fs-24"></i>
           </span>
-          <div>
-            <p class="text-white-50 mb-1 fs-13 fw-semibold">
-              {{ isSuperAdmin() ? 'Platform GMV (Revenue)' : 'Agency Total Revenue' }}
-            </p>
-            <h3 class="text-white fw-bold mb-0">
-              PKR {{ (isSuperAdmin() ? (adminService.stats()?.total_gmv || 242875) : 189875) | number }}
-            </h3>
-            <span class="badge badge-soft-light text-white fs-11 mt-1">
-              <i class="ti ti-arrow-up-right me-1"></i> Verified Settlements
-            </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">{{ isSuperAdmin() ? 'Total Platform Revenue' : 'Agency Revenue' }}</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">${{ (adminService.stats()?.total_gmv ?? 0) | number }}</h4>
+              <span class="badge badge-soft-primary"><i class="ti ti-arrow-up me-1"></i>USD</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Total Agencies / Assigned Agency -->
+    <!-- Total Bookings -->
     <div class="col-xl-3 col-sm-6 col-12 d-flex">
-      <div class="card bg-teal text-white sale-widget flex-fill border-0 rounded-4 shadow-sm overflow-hidden position-relative" style="background: linear-gradient(135deg, #0d9488, #14b8a6) !important;">
-        <div class="card-body p-4 d-flex align-items-center">
-          <span class="sale-icon bg-white text-teal rounded-circle d-flex align-items-center justify-content-center me-3 shadow" style="color: #0d9488 !important;">
-            <i class="ti ti-building fs-24"></i>
+      <div class="card bg-secondary sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-secondary">
+            <i class="ti ti-ticket fs-24"></i>
           </span>
-          <div>
-            <p class="text-white-50 mb-1 fs-13 fw-semibold">
-              {{ isSuperAdmin() ? 'SaaS Travel Agencies' : 'Agency Tier' }}
-            </p>
-            <h3 class="text-white fw-bold mb-0">
-              {{ isSuperAdmin() ? (adminService.stats()?.total_agencies || 2) + ' Registered' : 'PRO PARTNER' }}
-            </h3>
-            <span class="badge badge-soft-light text-white fs-11 mt-1">
-              <i class="ti ti-shield-check me-1"></i> Verified & Active
-            </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Total Bookings</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ adminService.stats()?.total_bookings ?? filteredBookings.length }}</h4>
+              <span class="badge badge-soft-success"><i class="ti ti-check me-1"></i>{{ adminService.stats()?.confirmed_bookings ?? filteredBookings.length }} Confirmed</span>
+            </div>
           </div>
         </div>
       </div>
@@ -120,315 +91,447 @@
 
     <!-- Active Tour Packages -->
     <div class="col-xl-3 col-sm-6 col-12 d-flex">
-      <div class="card bg-info text-white sale-widget flex-fill border-0 rounded-4 shadow-sm overflow-hidden position-relative" style="background: linear-gradient(135deg, #0284c7, #38bdf8) !important;">
-        <div class="card-body p-4 d-flex align-items-center">
-          <span class="sale-icon bg-white text-info rounded-circle d-flex align-items-center justify-content-center me-3 shadow" style="color: #0284c7 !important;">
+      <div class="card bg-teal sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-teal">
             <i class="ti ti-compass fs-24"></i>
           </span>
-          <div>
-            <p class="text-white-50 mb-1 fs-13 fw-semibold">
-              {{ isSuperAdmin() ? 'Global Tour Catalog' : 'Active Tour Packages' }}
-            </p>
-            <h3 class="text-white fw-bold mb-0">
-              {{ isSuperAdmin() ? (adminService.stats()?.total_tours || 5) : filteredTours.length }} Packages
-            </h3>
-            <span class="badge badge-soft-light text-white fs-11 mt-1">
-              <i class="ti ti-calendar me-1"></i> Departure Batches
-            </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Active Tour Packages</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">{{ isSuperAdmin() ? (adminService.stats()?.total_tours ?? filteredTours.length) : filteredTours.length }}</h4>
+              <span class="badge badge-soft-success"><i class="ti ti-arrow-up me-1"></i>Live</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Confirmed Bookings -->
+    <!-- Agencies (Super Admin) / Passengers (Agency Owner) -->
     <div class="col-xl-3 col-sm-6 col-12 d-flex">
-      <div class="card bg-secondary text-white sale-widget flex-fill border-0 rounded-4 shadow-sm overflow-hidden position-relative" style="background: linear-gradient(135deg, #7c3aed, #a855f7) !important;">
-        <div class="card-body p-4 d-flex align-items-center">
-          <span class="sale-icon bg-white text-secondary rounded-circle d-flex align-items-center justify-content-center me-3 shadow" style="color: #7c3aed !important;">
-            <i class="ti ti-ticket fs-24"></i>
+      <div class="card bg-info sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-info">
+            <i [class]="isSuperAdmin() ? 'ti ti-building fs-24' : 'ti ti-users fs-24'"></i>
           </span>
-          <div>
-            <p class="text-white-50 mb-1 fs-13 fw-semibold">Confirmed Bookings</p>
-            <h3 class="text-white fw-bold mb-0">
-              {{ filteredBookings.length }} Passes
-            </h3>
-            <span class="badge badge-soft-light text-white fs-11 mt-1">
-              <i class="ti ti-qrcode me-1"></i> QR Verified
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Trial Status Countdown Banner (Section 10.5) ── -->
-  <div *ngIf="isAgencyOwner() || isAgencyAgent()" class="alert border-0 rounded-4 shadow-sm mb-4 p-3 d-flex align-items-center justify-content-between flex-wrap gap-3"
-       [class.bg-warning-subtle]="!adminService.trialStatus()?.is_permanently_free && !adminService.trialStatus()?.trial_remaining?.is_expired"
-       [class.bg-success-subtle]="adminService.trialStatus()?.is_permanently_free"
-       [class.bg-danger-subtle]="adminService.trialStatus()?.trial_remaining?.is_expired">
-    <div class="d-flex align-items-center gap-3">
-      <span class="avatar rounded-circle d-flex align-items-center justify-content-center p-2 text-white shadow-xs"
-            [class.bg-warning]="!adminService.trialStatus()?.is_permanently_free && !adminService.trialStatus()?.trial_remaining?.is_expired"
-            [class.bg-success]="adminService.trialStatus()?.is_permanently_free"
-            [class.bg-danger]="adminService.trialStatus()?.trial_remaining?.is_expired"
-            style="width: 44px; height: 44px;">
-        <i class="ti ti-crown fs-20" *ngIf="adminService.trialStatus()?.is_permanently_free"></i>
-        <i class="ti ti-clock-hour-4 fs-20" *ngIf="!adminService.trialStatus()?.is_permanently_free"></i>
-      </span>
-      <div>
-        <h6 class="mb-0 fw-bold text-dark">
-          <ng-container *ngIf="adminService.trialStatus()?.is_permanently_free">
-            Permanently Free SaaS Organization &bull; Unlimited Platform Access
-          </ng-container>
-          <ng-container *ngIf="!adminService.trialStatus()?.is_permanently_free && !adminService.trialStatus()?.trial_remaining?.is_expired">
-            14-Day Free SaaS Trial Active &bull; {{ adminService.trialStatus()?.trial_remaining?.days ?? 14 }} Days, {{ adminService.trialStatus()?.trial_remaining?.hours ?? 0 }} Hours Remaining
-          </ng-container>
-          <ng-container *ngIf="adminService.trialStatus()?.trial_remaining?.is_expired">
-            Trial Period Expired &bull; Organization Locked (Contact Super Admin)
-          </ng-container>
-        </h6>
-        <p class="fs-12 text-muted mb-0">
-          Plan: <strong>{{ adminService.trialStatus()?.plan?.name || 'Growth Operator' }}</strong> &bull;
-          Platform Fee: <strong>{{ adminService.trialStatus()?.plan?.commission_rate || '3.00' }}%</strong> &bull;
-          Agency Tenant: <strong>{{ adminService.trialStatus()?.agency_name || auth.currentUser()?.name }}</strong>
-        </p>
-      </div>
-    </div>
-    <div class="d-flex align-items-center gap-2">
-      <span class="badge bg-white text-dark border px-3 py-2 fw-semibold rounded-pill shadow-xs">
-        {{ adminService.trialStatus()?.is_permanently_free ? 'Special Free Tier' : 'Self-Serve Trial' }}
-      </span>
-      <button class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" *ngIf="!adminService.trialStatus()?.is_permanently_free" (click)="setTab('plans')">
-        Upgrade Plan &rarr;
-      </button>
-    </div>
-  </div>
-
-  <!-- ── Navigation Tabs ── -->
-  <div class="card border-0 rounded-4 shadow-sm mb-4">
-    <div class="card-body p-2">
-      <ul class="nav nav-pills nav-justified gap-1 flex-nowrap overflow-auto" id="adminTabs">
-        <li class="nav-item">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'overview'"
-                  (click)="setTab('overview')">
-            <i class="ti ti-layout-dashboard fs-18"></i> Overview
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="isSuperAdmin()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'agencies'"
-                  (click)="setTab('agencies')">
-            <i class="ti ti-building fs-18"></i> Agencies ({{ adminService.agencies().length || 2 }})
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="isSuperAdmin() || isAgencyOwner()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'plans'"
-                  (click)="setTab('plans')">
-            <i class="ti ti-credit-card fs-18"></i> SaaS Plans ({{ adminService.plans().length || 3 }})
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="isAgencyOwner() || isSuperAdmin()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'staff'"
-                  (click)="setTab('staff')">
-            <i class="ti ti-users-group fs-18"></i> Staff & Permissions
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="!isCustomer()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'inventory'"
-                  (click)="setTab('inventory')">
-            <i class="ti ti-database fs-18"></i> Manual Inventory & Fleet
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="!isTourGuide() && !isCustomer()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'tours'"
-                  (click)="setTab('tours')">
-            <i class="ti ti-map-pin fs-18"></i> Tours ({{ filteredTours.length }})
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'bookings'"
-                  (click)="setTab('bookings')">
-            <i class="ti ti-ticket fs-18"></i> {{ isCustomer() ? 'My Bookings' : 'Bookings' }} ({{ filteredBookings.length }})
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="isSuperAdmin()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'users'"
-                  (click)="setTab('users')">
-            <i class="ti ti-users fs-18"></i> All Users
-          </button>
-        </li>
-        <li class="nav-item" *ngIf="isSuperAdmin() || isAgencyOwner()">
-          <button class="nav-link rounded-3 py-2 px-3 fw-semibold d-flex align-items-center justify-content-center gap-2 text-nowrap"
-                  [class.active]="activeTab() === 'coupons'"
-                  (click)="setTab('coupons')">
-            <i class="ti ti-gift fs-18"></i> Coupons
-          </button>
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB 1: OVERVIEW & ANALYTICS                               -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'overview'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="row g-4 mb-4">
-      
-      <!-- Top Agencies Leaderboard / Agency Overview -->
-      <div class="col-xl-6 col-12 d-flex">
-        <div class="card border-0 rounded-4 shadow-sm flex-fill">
-          <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between">
-            <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-              <i class="ti ti-trophy text-warning fs-20"></i>
-              {{ isSuperAdmin() ? 'Top Performing Agencies' : 'Agency Profile & Credentials' }}
-            </h5>
-            <button class="btn btn-link btn-sm text-primary fw-semibold p-0 text-decoration-none" (click)="setTab('agencies')" *ngIf="isSuperAdmin()">
-              View All <i class="ti ti-arrow-right"></i>
-            </button>
-          </div>
-          <div class="card-body p-4">
-            <div class="agency-item d-flex align-items-center justify-content-between p-3 rounded-3 bg-light mb-3"
-                 *ngFor="let ag of (isSuperAdmin() ? adminService.agencies() : [adminService.agencies()[0]])">
-              <div class="d-flex align-items-center gap-3">
-                <img [src]="ag.logo || 'assets/user/img/team/team-2.jpg'" alt="" class="avatar avatar-md rounded-circle object-fit-cover shadow-sm">
-                <div>
-                  <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-1">
-                    {{ ag.name }}
-                    <i class="ti ti-circle-check-filled text-primary fs-14" *ngIf="ag.is_verified" title="Verified Agency"></i>
-                  </h6>
-                  <span class="fs-12 text-muted">{{ ag.city || 'Pakistan' }} &bull; {{ ag.tours_count || 4 }} Tours Listed</span>
-                </div>
-              </div>
-              <div class="text-end">
-                <span class="badge bg-success-transparent text-success fw-bold px-2 py-1 fs-12 mb-1 d-block">
-                  PKR {{ (ag.bookings_sum_total_amount || 189875) | number }}
-                </span>
-                <span class="fs-12 text-muted">{{ ag.subscription_tier | uppercase }} &bull; {{ ag.commission_rate }}% Comm.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top Destinations Breakdown -->
-      <div class="col-xl-6 col-12 d-flex">
-        <div class="card border-0 rounded-4 shadow-sm flex-fill">
-          <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between">
-            <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-              <i class="ti ti-map-2 text-primary fs-20"></i> Pakistan Destinations Active
-            </h5>
-          </div>
-          <div class="card-body p-4">
-            <div class="row g-3">
-              <div class="col-6">
-                <div class="p-3 border rounded-3 text-center bg-light">
-                  <span class="badge bg-primary-transparent text-primary mb-2">Hunza Valley</span>
-                  <h5 class="fw-bold mb-0">Gilgit-Baltistan</h5>
-                  <p class="fs-12 text-muted mb-0">Rakaposhi, Attabad Lake</p>
-                </div>
-              </div>
-              <div class="col-6">
-                <div class="p-3 border rounded-3 text-center bg-light">
-                  <span class="badge bg-info-transparent text-info mb-2">Skardu & Deosai</span>
-                  <h5 class="fw-bold mb-0">Gilgit-Baltistan</h5>
-                  <p class="fs-12 text-muted mb-0">Shangrila, Land of Giants</p>
-                </div>
-              </div>
-              <div class="col-6">
-                <div class="p-3 border rounded-3 text-center bg-light">
-                  <span class="badge bg-success-transparent text-success mb-2">Fairy Meadows</span>
-                  <h5 class="fw-bold mb-0">Diamer Region</h5>
-                  <p class="fs-12 text-muted mb-0">Nanga Parbat 8,126m Base</p>
-                </div>
-              </div>
-              <div class="col-6">
-                <div class="p-3 border rounded-3 text-center bg-light">
-                  <span class="badge bg-warning-transparent text-warning mb-2">Swat Valley</span>
-                  <h5 class="fw-bold mb-0">KPK Province</h5>
-                  <p class="fs-12 text-muted mb-0">Malam Jabba, Emerald Slopes</p>
-                </div>
-              </div>
+          <div class="ms-2">
+            <p class="text-white mb-1">{{ isSuperAdmin() ? 'Partner Agencies' : 'Total Passengers' }}</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white mb-0">
+                {{ isSuperAdmin() ? (adminService.stats()?.total_agencies ?? adminService.agencies().length) : (adminService.stats()?.total_passengers ?? 0) }}
+              </h4>
+              <span class="badge badge-soft-success"><i class="ti ti-shield-check me-1"></i>Verified</span>
             </div>
           </div>
         </div>
       </div>
     </div>
+  </div>
+  </ng-container>
 
-    <!-- Recent Bookings Stream -->
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between">
-        <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-          <i class="ti ti-clock text-info fs-20"></i> Live Bookings Stream
-        </h5>
-        <button class="btn btn-outline-primary btn-sm rounded-pill" (click)="setTab('bookings')">
-          View All Bookings
-        </button>
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- DREAMS POS OVERVIEW & ANALYTICS                           -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab() === 'overview'" class="tab-content-area">
+
+    <!-- ── DreamsPOS Bookings & Revenue Chart + Overall Information Row ── -->
+    <div class="row g-3 mb-4">
+      <!-- Left: Bookings & Revenue Stacked Bar Chart -->
+      <div class="col-xxl-8 col-xl-7 col-12 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-orange"><i class="ti ti-chart-bar fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">Bookings &amp; Revenue</h5>
+            </div>
+            <div class="dp-range-group" role="group" aria-label="Chart timeframe">
+              <button *ngFor="let r of chartRanges"
+                      type="button"
+                      class="dp-range-btn"
+                      [class.active]="chartRange() === r"
+                      (click)="setChartRange(r)">
+                {{ r }}
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body p-4">
+            <!-- Top 2 Compact Metric Chips (100% Real Data) -->
+            <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
+              <div class="dp-mini-stat">
+                <div class="dp-mini-label">
+                  <span class="dp-dot is-orange"></span>Paid Revenue ({{ chartRange() }})
+                </div>
+                <div class="dp-mini-val">${{ formatCompact(analyticsBars().paidRevenue) }}</div>
+              </div>
+              <div class="dp-mini-stat">
+                <div class="dp-mini-label">
+                  <span class="dp-dot is-peach"></span>Pending Revenue
+                </div>
+                <div class="dp-mini-val">${{ formatCompact(analyticsBars().pendingRevenue) }}</div>
+              </div>
+              <div class="dp-mini-stat">
+                <div class="dp-mini-label">
+                  <span class="dp-dot is-slate"></span>Bookings ({{ chartRange() }})
+                </div>
+                <div class="dp-mini-val">{{ analyticsBars().totalBookings }}</div>
+              </div>
+            </div>
+
+            <!-- DreamsPOS ApexCharts Stacked Bar Chart (100% Real Data) -->
+            <div #bookingsBarChart id="bookings_bar_chart" style="min-height: 245px;"></div>
+          </div>
+        </div>
       </div>
-      <div class="card-body p-4">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th class="border-0">Booking #</th>
-                <th class="border-0">Traveler</th>
-                <th class="border-0">Tour Package</th>
-                <th class="border-0">Agency</th>
-                <th class="border-0">Total Amount</th>
-                <th class="border-0">Payment</th>
-                <th class="border-0">Status</th>
-                <th class="border-0 text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let b of filteredBookings | slice:0:5">
-                <td>
-                  <span class="badge bg-dark-transparent text-dark fw-bold">{{ b.booking_number }}</span>
-                </td>
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="avatar avatar-sm rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fs-12 fw-bold">
-                      {{ (b.user?.name || 'T')[0] }}
-                    </span>
-                    <div>
-                      <h6 class="mb-0 fs-13 fw-semibold">{{ b.user?.name || 'Traveler' }}</h6>
-                      <span class="fs-11 text-muted">{{ b.passengers?.length || b.adults_count }} Passenger(s)</span>
-                    </div>
+
+      <!-- Right: Overall Information & Travelers Overview -->
+      <div class="col-xxl-4 col-xl-5 col-12 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center gap-2">
+            <span class="dp-head-icon is-blue"><i class="ti ti-info-circle fs-18"></i></span>
+            <h5 class="fw-bold mb-0 text-dark">Overall Information</h5>
+          </div>
+
+          <div class="card-body p-4 d-flex flex-column justify-content-between">
+            <!-- 3 Summary Tiles -->
+            <div class="row g-2 mb-4">
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <i class="ti ti-building text-primary fs-22 mb-2"></i>
+                  <div class="dp-info-label">{{ isSuperAdmin() ? 'Agencies' : 'Packages' }}</div>
+                  <div class="dp-info-val">
+                    {{ isSuperAdmin()
+                      ? (adminService.stats()?.total_agencies ?? adminService.agencies().length)
+                      : (adminService.stats()?.total_tours ?? filteredTours.length) }}
                   </div>
-                </td>
-                <td>
-                  <span class="fw-semibold text-dark fs-13">{{ b.tour?.title || 'Tour Package' }}</span>
-                </td>
-                <td>
-                  <span class="text-muted fs-13">{{ b.agency?.name || 'NorthVoyagers' }}</span>
-                </td>
-                <td>
-                  <strong class="text-dark">PKR {{ b.total_amount | number }}</strong>
-                </td>
-                <td>
-                  <span class="badge bg-success-transparent text-success rounded-pill px-2 py-1 fs-11">
-                    <i class="ti ti-check me-1"></i> {{ b.payment_method | uppercase }}
-                  </span>
-                </td>
-                <td>
-                  <span class="badge bg-primary-transparent text-primary rounded-pill px-2 py-1 fs-11">
-                    {{ b.status | uppercase }}
-                  </span>
-                </td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-outline-primary rounded-pill" (click)="openBookingPass(b)">
-                    <i class="ti ti-qrcode me-1"></i> QR Pass
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <i class="ti ti-users text-warning fs-22 mb-2"></i>
+                  <div class="dp-info-label">{{ isSuperAdmin() ? 'Users' : 'Travelers' }}</div>
+                  <div class="dp-info-val">
+                    {{ isSuperAdmin()
+                      ? (adminService.stats()?.total_users ?? adminService.users().length)
+                      : (adminService.stats()?.total_passengers ?? 0) }}
+                  </div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="dp-info-tile">
+                  <i class="ti ti-ticket text-success fs-22 mb-2"></i>
+                  <div class="dp-info-label">Bookings</div>
+                  <div class="dp-info-val">{{ adminService.stats()?.total_bookings ?? filteredBookings.length }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Travelers / Customers Overview Donut (100% Real Data) -->
+            <div class="pt-3 border-top">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0 text-dark">Travelers Overview</h6>
+                <button type="button" class="dp-period-btn" (click)="cycleCustomerPeriod()">
+                  <i class="ti ti-calendar me-1"></i>{{ customerPeriod() }}
+                </button>
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between gap-3">
+                <!-- Concentric Dual Ring SVG -->
+                <div class="dp-donut-wrap">
+                  <svg viewBox="0 0 120 120" class="dp-donut-svg">
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#eef2f6" stroke-width="10"></circle>
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#e0632b" stroke-width="10"
+                            stroke-linecap="round"
+                            stroke-dasharray="289"
+                            [attr.stroke-dashoffset]="customerOverviewStats().outerDashOffset"
+                            transform="rotate(-90 60 60)"></circle>
+                    <circle cx="60" cy="60" r="31" fill="none" stroke="#eef2f6" stroke-width="10"></circle>
+                    <circle cx="60" cy="60" r="31" fill="none" stroke="#0e9384" stroke-width="10"
+                            stroke-linecap="round"
+                            stroke-dasharray="195"
+                            [attr.stroke-dashoffset]="customerOverviewStats().innerDashOffset"
+                            transform="rotate(-90 60 60)"></circle>
+                  </svg>
+                </div>
+
+                <!-- First Time vs Return Stats -->
+                <div class="dp-cust-split">
+                  <div class="dp-cust-col">
+                    <div class="dp-cust-num">{{ formatCompact(customerOverviewStats().firstTime) }}</div>
+                    <div class="dp-cust-lbl is-orange">First Time</div>
+                    <span class="dp-growth-badge">{{ customerOverviewStats().firstTimePct }}%</span>
+                  </div>
+                  <div class="dp-cust-sep"></div>
+                  <div class="dp-cust-col">
+                    <div class="dp-cust-num">{{ formatCompact(customerOverviewStats().returning) }}</div>
+                    <div class="dp-cust-lbl is-teal">Returning</div>
+                    <span class="dp-growth-badge">{{ customerOverviewStats().returningPct }}%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DreamsPOS Sales Analytics (Area Chart) + Sales By Countries Row ── -->
+    <div class="row g-3 mb-4">
+      <!-- Left: Sales Analytics Orange Area/Line Chart (100% Real Data) -->
+      <div class="col-xxl-7 col-xl-7 col-12 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <h5 class="fw-bold mb-0 text-dark">Sales Analytics</h5>
+              <small class="text-muted">Actual monthly booking revenue — Total {{ salesAnalyticsData().year }}: <strong>${{ salesAnalyticsData().totalYearRevenue | number }}</strong></small>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+              <i class="ti ti-calendar text-muted fs-15"></i>
+              <select class="form-select form-select-sm dp-year-select"
+                      [ngModel]="salesYear()"
+                      (ngModelChange)="salesYear.set(+$event)">
+                <option *ngFor="let yr of availableYears()" [value]="yr">{{ yr }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card-body p-3">
+            <div #salesAnalyticsChart id="sales_analytics_chart" style="min-height: 270px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Sales By Countries (World Map + Real Country List) -->
+      <div class="col-xxl-5 col-xl-5 col-12 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between gap-2">
+            <h5 class="fw-bold mb-0 text-dark">Sales By Countries</h5>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="dp-period-btn" (click)="resetVectorMapZoom()" title="Reset map zoom">
+                <i class="ti ti-focus-2"></i>
+              </button>
+              <button type="button" class="dp-period-btn" (click)="cycleCountryPeriod()">
+                {{ countryPeriod() }} <i class="ti ti-chevron-down ms-1 fs-11"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body p-4 d-flex flex-column justify-content-between">
+            <!-- DreamsPOS Interactive jsVectorMap World Map (100% Real Country Data) -->
+            <div class="dp-map-wrap mb-3">
+              <div #salesWorldMap id="sales_world_map" class="dp-jvector-map"></div>
+            </div>
+
+            <!-- Real Top Countries List -->
+            <div class="dp-country-list mb-2" *ngIf="salesByCountryData().countries.length > 0">
+              <div class="dp-country-row" *ngFor="let c of salesByCountryData().countries | slice:0:4">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="dp-country-dot"></span>
+                  <span class="fw-semibold fs-12 text-dark">{{ c.country }}</span>
+                  <span class="fs-11 text-muted">({{ c.bookings }} bookings)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <strong class="fs-12 text-dark">${{ c.revenue | number }}</strong>
+                  <span class="badge bg-light text-muted border fs-10">{{ c.sharePct }}%</span>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="salesByCountryData().countries.length === 0" class="fs-12 text-muted text-center py-2">
+              No bookings recorded for {{ countryPeriod() }}.
+            </div>
+
+            <!-- Real Footer Growth Summary -->
+            <div class="dp-country-foot pt-2 border-top fs-12">
+              <ng-container *ngIf="salesByCountryData().growthPct !== null; else allTimeSummary">
+                <span [class.text-success]="(salesByCountryData().growthPct ?? 0) >= 0"
+                      [class.text-danger]="(salesByCountryData().growthPct ?? 0) < 0"
+                      class="fw-bold">
+                  <i [class]="(salesByCountryData().growthPct ?? 0) >= 0 ? 'ti ti-trending-up me-1' : 'ti ti-trending-down me-1'"></i>
+                  {{ (salesByCountryData().growthPct ?? 0) >= 0 ? '+' : '' }}{{ salesByCountryData().growthPct }}%
+                </span>
+                <span class="text-muted ms-1">compared to previous period</span>
+              </ng-container>
+              <ng-template #allTimeSummary>
+                <span class="text-success fw-bold"><i class="ti ti-world me-1"></i>{{ salesByCountryData().countries.length }} Active Countries</span>
+                <span class="text-muted ms-1">• ${{ salesByCountryData().totalRev | number }} total</span>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DreamsPOS 2-Column Summary Row -->
+    <div class="row g-3 mb-4">
+      <!-- Recent Transactions / Bookings -->
+      <div class="col-xl-6 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-orange"><i class="ti ti-receipt fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">Recent Transactions</h5>
+            </div>
+            <button type="button" class="dp-period-btn" (click)="setTab('bookings')">View All</button>
+          </div>
+          <div class="card-body p-3">
+            <div class="dp-activity-row" *ngFor="let b of filteredBookings | slice:0:5">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="dp-avatar-circle">
+                  {{ (b.user?.name || 'T')[0] }}
+                </span>
+                <div class="min-w-0">
+                  <h6 class="fw-semibold text-dark fs-13 text-truncate mb-1" style="max-width: 240px;">{{ b.tour?.title || 'Tour Booking' }}</h6>
+                  <p class="fs-12 d-inline-flex align-items-center mb-0 text-muted">
+                    <span class="text-primary fw-semibold">{{ b.booking_number }}</span>
+                    <span class="mx-1">&bull;</span>
+                    {{ b.travel_date | date:'dd MMM yyyy' }}
+                  </p>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <div class="fw-bold text-dark fs-13 mb-1">+${{ b.total_amount | number }}</div>
+                <span class="badge rounded-pill fs-10 px-2"
+                      [class.bg-success-subtle]="b.status === 'confirmed'"
+                      [class.text-success]="b.status === 'confirmed'"
+                      [class.bg-warning-subtle]="b.status === 'pending'"
+                      [class.text-warning]="b.status === 'pending'"
+                      [class.bg-danger-subtle]="b.status === 'cancelled'"
+                      [class.text-danger]="b.status === 'cancelled'">
+                  {{ b.status | titlecase }}
+                </span>
+              </div>
+            </div>
+            <div *ngIf="filteredBookings.length === 0" class="text-center py-4 text-muted fs-13">
+              No recent transactions yet.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Partner Agencies / Agency Profile -->
+      <div class="col-xl-6 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-0 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-teal"><i class="ti ti-building-store fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">{{ isSuperAdmin() ? 'Partner Agencies' : 'Agency Workspace' }}</h5>
+            </div>
+            <button type="button" class="dp-period-btn" *ngIf="isSuperAdmin()" (click)="setTab('agencies')">View All</button>
+          </div>
+          <div class="card-body p-3">
+            <div class="dp-activity-row" *ngFor="let ag of overviewAgencies | slice:0:5">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="dp-avatar-img">
+                  <img [src]="ag.logo || 'assets/dashboard/img/profiles/avator1.jpg'" alt="img">
+                </span>
+                <div class="min-w-0">
+                  <h6 class="fw-semibold text-dark fs-13 text-truncate mb-1">
+                    {{ ag.name }}
+                    <i class="ti ti-circle-check-filled text-primary fs-13 ms-1" *ngIf="ag.is_verified"></i>
+                  </h6>
+                  <p class="fs-12 mb-0 text-muted">{{ ag.city || 'Islamabad' }} &bull; {{ ag.commission_rate || 3 }}% Commission</p>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <div class="fw-bold text-dark fs-13 mb-1">${{ (ag.bookings_sum_total_amount || 0) | number }}</div>
+                <span class="badge bg-light text-muted border fs-10">{{ ag.tours_count || 0 }} Tours</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DreamsPOS Recent Bookings & Recently Added Tours Row -->
+    <div class="row g-3">
+      <!-- Live Bookings Table -->
+      <div class="col-xl-7 col-sm-12 col-12 d-flex">
+        <div class="card border-0 shadow-sm rounded-3 flex-fill mb-4 dp-analytics-card">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <span class="dp-head-icon is-blue"><i class="ti ti-ticket fs-18"></i></span>
+              <h5 class="fw-bold mb-0 text-dark">Recent Bookings</h5>
+            </div>
+            <button type="button" class="dp-period-btn" (click)="setTab('bookings')">View All</button>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive dataview">
+              <table class="table dashboard-recent-products mb-0">
+                <thead class="thead-light">
+                  <tr>
+                    <th>Booking #</th>
+                    <th>Tour Package</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th class="text-end">Pass</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let b of filteredBookings | slice:0:5">
+                    <td><span class="fw-semibold text-info">{{ b.booking_number }}</span></td>
+                    <td>
+                      <h6 class="mb-0 fw-semibold">{{ b.tour?.title || 'Tour Package' }}</h6>
+                      <span class="fs-12 text-muted">{{ b.agency?.name || 'Agency' }}</span>
+                    </td>
+                    <td class="fw-semibold">USD {{ b.total_amount | number }}</td>
+                    <td>
+                      <span class="badge"
+                            [class.bg-success]="b.status === 'confirmed'"
+                            [class.bg-warning]="b.status === 'pending'"
+                            [class.bg-danger]="b.status === 'cancelled'">
+                        {{ b.status | titlecase }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <button type="button" class="btn btn-sm btn-light" (click)="openBookingPass(b)">
+                        <i class="ti ti-qrcode"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recently Added Tours -->
+      <div class="col-xl-5 col-sm-12 col-12 d-flex">
+        <div class="card flex-fill default-cover mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="card-title mb-0">Recently Added Tours</h4>
+            <a routerLink="/dashboard/tours" class="fs-13 fw-medium text-decoration-underline">View All</a>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive dataview">
+              <table class="table dashboard-recent-products mb-0">
+                <thead class="thead-light">
+                  <tr>
+                    <th>#</th>
+                    <th>Tour Package</th>
+                    <th>Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let t of filteredTours | slice:0:5; let i = index">
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                      <div class="d-flex align-items-center">
+                        <span class="avatar avatar-lg me-2 overflow-hidden rounded">
+                          <img [src]="t.cover_image || 'assets/user/img/tour/tour-1.jpg'" alt="img" class="w-100 h-100 object-fit-cover">
+                        </span>
+                        <div>
+                          <h6 class="mb-0 fw-bold">{{ t.title }}</h6>
+                          <span class="fs-12 text-muted">{{ t.destination?.name || t.category }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="fw-semibold">USD {{ (t.discount_price || t.base_price) | number }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -442,7 +545,7 @@
       <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
           <h5 class="fw-bold mb-1 text-dark">SaaS Travel Agency Tenants</h5>
-          <p class="fs-13 text-muted mb-0">Platform governance, trial lifecycle, subscription plan assignments, and verification.</p>
+          <p class="fs-13 text-muted mb-0">Platform governance, trial lifecycle, commission rates, and agency verification.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
           <div class="input-group input-group-sm" style="width: 220px;">
@@ -461,7 +564,6 @@
               <tr>
                 <th class="border-0">Agency Tenant</th>
                 <th class="border-0">City & Contact</th>
-                <th class="border-0">Subscription Plan</th>
                 <th class="border-0">Trial / Access</th>
                 <th class="border-0">Commission</th>
                 <th class="border-0">Tours Listed</th>
@@ -486,11 +588,6 @@
                   <span class="fs-12 text-muted">{{ ag.email }} &bull; {{ ag.phone }}</span>
                 </td>
                 <td>
-                  <span class="badge bg-primary-transparent text-primary rounded-pill px-3 py-1 fw-bold">
-                    {{ (ag.subscription_plan?.name || ag.subscription_tier || 'Starter') | uppercase }}
-                  </span>
-                </td>
-                <td>
                   <span class="badge bg-success-transparent text-success rounded-pill px-2 py-1 fs-11" *ngIf="ag.is_permanently_free">
                     <i class="ti ti-crown me-1"></i> Permanent Free
                   </span>
@@ -503,7 +600,7 @@
                 </td>
                 <td>
                   <span class="d-block fw-semibold text-dark">{{ ag.tours_count || 4 }} Tours</span>
-                  <span class="fs-12 text-success fw-bold">PKR {{ (ag.bookings_sum_total_amount || 189875) | number }} GMV</span>
+                  <span class="fs-12 text-success fw-bold">USD {{ (ag.bookings_sum_total_amount || 189875) | number }} GMV</span>
                 </td>
                 <td>
                   <button class="btn btn-sm rounded-pill fw-semibold"
@@ -523,17 +620,25 @@
                     {{ ag.status | uppercase }}
                   </span>
                 </td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
                   <button class="btn btn-sm btn-outline-warning rounded-pill me-1 shadow-xs" (click)="openExtendTrialModal(ag)">
                     <i class="ti ti-clock-plus me-1"></i> Trial
                   </button>
+                  <button type="button"
+                          class="btn btn-sm btn-outline-danger rounded-circle p-2 me-1 shadow-xs"
+                          title="Delete Agency Permanently"
+                          (click)="openDeleteAgencyModal(ag)">
+                    <i class="ti ti-trash"></i>
+                  </button>
                   <div class="dropdown d-inline-block">
-                    <button class="btn btn-light btn-sm rounded-circle p-2" data-bs-toggle="dropdown">
+                    <button type="button" class="btn btn-light btn-sm rounded-circle p-2" data-bs-toggle="dropdown">
                       <i class="ti ti-dots-vertical"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                       <li><a class="dropdown-item" href="javascript:void(0);" (click)="toggleAgencyStatus(ag, 'active')"><i class="ti ti-check text-success me-2"></i> Set Active</a></li>
-                      <li><a class="dropdown-item" href="javascript:void(0);" (click)="toggleAgencyStatus(ag, 'suspended')"><i class="ti ti-ban text-danger me-2"></i> Suspend Tenant</a></li>
+                      <li><a class="dropdown-item" href="javascript:void(0);" (click)="toggleAgencyStatus(ag, 'suspended')"><i class="ti ti-ban text-warning me-2"></i> Suspend Tenant</a></li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li><a class="dropdown-item text-danger fw-medium" href="javascript:void(0);" (click)="openDeleteAgencyModal(ag)"><i class="ti ti-trash me-2"></i> Delete Permanently</a></li>
                     </ul>
                   </div>
                 </td>
@@ -546,334 +651,123 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB: SAAS SUBSCRIPTION PLANS (Section 10.1)               -->
+  <!-- TAB: INVOICES & BILLING (Standard DreamsPOS DataTable)    -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'plans'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-dark">SaaS Subscription Plans & Pricing (Section 10.1)</h5>
-          <p class="fs-13 text-muted mb-0">Configure tier limits, included modules, platform commission overrides, and billing cycles.</p>
+  <div *ngIf="activeTab() === 'inventory'" class="tab-content-area animate__animated animate__fadeIn">
+    <!-- DreamsPOS Page Header -->
+    <div class="page-header">
+      <div class="add-item d-flex">
+        <div class="page-title">
+          <h4 class="fw-bold">Invoices &amp; Billing</h4>
+          <h6>Manage your agency invoices, payment status &amp; printable receipts</h6>
         </div>
-        <button class="btn btn-primary btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm px-3" *ngIf="isSuperAdmin()" (click)="openCreatePlanModal()">
-          <i class="ti ti-plus fs-14"></i> Create New Plan
-        </button>
       </div>
-      <div class="card-body p-4">
-        <div class="row g-4">
-          <div class="col-md-4 col-12" *ngFor="let plan of adminService.plans()">
-            <div class="card h-100 rounded-4 border p-4 shadow-sm position-relative" [class.border-primary]="plan.slug === 'growth'">
-              <span class="badge bg-primary text-white position-absolute top-0 end-0 m-3 px-3 py-1 rounded-pill" *ngIf="plan.slug === 'growth'">
-                MOST POPULAR
-              </span>
-              <h5 class="fw-bold text-dark mb-1">{{ plan.name }}</h5>
-              <p class="fs-13 text-muted mb-3">{{ plan.description }}</p>
-              <div class="mb-3">
-                <span class="fs-32 fw-bold text-dark">${{ plan.price }}</span>
-                <span class="text-muted fs-13"> / {{ plan.billing_cycle }}</span>
-              </div>
-              <ul class="list-unstyled fs-13 text-secondary mb-4">
-                <li class="mb-2"><i class="ti ti-check text-success me-2"></i> Staff Limit: <strong>{{ plan.staff_limit }} accounts</strong></li>
-                <li class="mb-2"><i class="ti ti-check text-success me-2"></i> Platform Commission: <strong>{{ plan.commission_rate }}%</strong></li>
-                <li class="mb-2"><i class="ti ti-check text-success me-2"></i> Modules: <strong>{{ plan.modules_included?.join(', ') | uppercase }}</strong></li>
-                <li class="mb-2"><i class="ti ti-check text-success me-2"></i> 14-Day Free Trial Auto-Activation</li>
-              </ul>
-              <div class="mt-auto">
-                <button class="btn w-100 rounded-pill py-2 fw-semibold"
-                        [class.btn-primary]="plan.slug === 'growth'"
-                        [class.btn-outline-primary]="plan.slug !== 'growth'"
-                        *ngIf="isAgencyOwner()">
-                  Switch to {{ plan.name }}
-                </button>
-                <span class="badge bg-light text-muted w-100 py-2 d-block border" *ngIf="isSuperAdmin()">
-                  Active Tier Configuration
-                </span>
-              </div>
-            </div>
+      <ul class="table-top-head">
+        <li>
+          <a href="javascript:void(0);" (click)="adminService.getInvoices(true).subscribe()" title="Refresh">
+            <i class="ti ti-refresh"></i>
+          </a>
+        </li>
+      </ul>
+      <div class="page-btn">
+        <a href="javascript:void(0);" class="btn btn-primary" (click)="createInvoiceModalOpen.set(true)">
+          <i class="ti ti-circle-plus me-1"></i>Generate Invoice
+        </a>
+      </div>
+    </div>
+
+    <!-- Standard DreamsPOS Table Card -->
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+          <div class="search-input">
+            <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+            <input type="search" class="form-control form-control-sm" placeholder="Search invoice # or title..."
+                   [ngModel]="invoiceSearch()" (ngModelChange)="invoiceSearch.set($event); invoicePage.set(1)">
+          </div>
+        </div>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+              {{ invoiceFilterStatus() === 'all' ? 'Status' : (invoiceFilterStatus() | titlecase) }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="invoiceFilterStatus.set('all'); invoicePage.set(1)">All Status</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="invoiceFilterStatus.set('paid'); invoicePage.set(1)">Paid</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="invoiceFilterStatus.set('unpaid'); invoicePage.set(1)">Unpaid</a></li>
+            </ul>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB: STAFF & PERMISSIONS MATRIX (DogarX Pattern)          -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'staff'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="card border-0 rounded-4 shadow-sm mb-4">
-      <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-dark">Tenant Team & Custom Permission Matrix (Section 3.2)</h5>
-          <p class="fs-13 text-muted mb-0">Assign staff roles and customize granular permissions across Packages, Hotels, Flights, Fleet, and Corporate travel.</p>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-primary btn-sm rounded-pill d-inline-flex align-items-center gap-1 shadow-sm px-3" (click)="openCreateStaffModal()">
-            <i class="ti ti-plus fs-14"></i> Add Staff Member
-          </button>
-        </div>
-      </div>
-      <div class="card-body p-4">
+      <div class="card-body p-0">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+          <table class="table mb-0">
+            <thead class="thead-light">
               <tr>
-                <th class="border-0">Staff Member</th>
-                <th class="border-0">Role</th>
-                <th class="border-0">Contact</th>
-                <th class="border-0">Module Permissions Overview</th>
-                <th class="border-0">Status</th>
-                <th class="border-0 text-end">Action Matrix</th>
+                <th style="width: 52px;">#</th>
+                <th>Invoice No</th>
+                <th>Invoice Title</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Paid / Due</th>
+                <th>Status</th>
+                <th class="no-sort text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let s of filteredStaff">
+              <tr *ngIf="filteredInvoices.length === 0">
+                <td colspan="8" class="text-center py-5 text-muted">
+                  <i class="ti ti-file-invoice fs-32 d-block mb-2"></i>
+                  No invoices found. Click <strong>Generate Invoice</strong> to create one.
+                </td>
+              </tr>
+
+              <tr *ngFor="let inv of paginatedInvoices; let i = index">
+                <td class="text-muted fw-medium">{{ (invoicePage() - 1) * invoicePageSize() + i + 1 }}</td>
                 <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <img [src]="s.avatar || 'assets/user/img/team/team-2.jpg'" alt="" class="avatar avatar-md rounded-circle object-fit-cover shadow-xs">
-                    <div>
-                      <h6 class="mb-0 fw-bold text-dark">{{ s.name }}</h6>
-                      <span class="fs-12 text-muted">{{ s.email }}</span>
-                    </div>
-                  </div>
+                  <a href="javascript:void(0);" class="fw-semibold text-primary" (click)="openInvoicePreview(inv)">
+                    {{ inv.invoice_number }}
+                  </a>
                 </td>
                 <td>
-                  <span class="badge rounded-pill px-3 py-1 fw-bold"
-                        [class.bg-teal-transparent]="s.role === 'operational_manager'"
-                        [class.text-teal]="s.role === 'operational_manager'"
-                        [class.bg-primary-transparent]="s.role === 'sales_agent'"
-                        [class.text-primary]="s.role === 'sales_agent'"
-                        [class.bg-warning-transparent]="s.role === 'accountant'"
-                        [class.text-warning]="s.role === 'accountant'"
-                        [class.bg-secondary-transparent]="s.role === 'driver'"
-                        [class.text-secondary]="s.role === 'driver'">
-                    {{ (s.role || 'staff') | uppercase }}
+                  <span class="fw-semibold text-gray-9 d-block">{{ inv.title }}</span>
+                  <span class="fs-12 text-muted" *ngIf="inv.user?.name">{{ inv.user.name }}</span>
+                </td>
+                <td>{{ inv.due_date | date:'dd MMM yyyy' }}</td>
+                <td class="fw-semibold text-dark">${{ inv.total_amount | number:'1.2-2' }}</td>
+                <td class="fs-12">
+                  <span *ngIf="inv.status === 'paid'" class="text-success fw-medium">Paid (${{ inv.total_amount | number:'1.2-2' }})</span>
+                  <span *ngIf="inv.status !== 'paid'" class="text-danger fw-medium">Due (${{ inv.total_amount | number:'1.2-2' }})</span>
+                </td>
+                <td>
+                  <span class="badge fw-medium fs-10"
+                        [class.bg-success]="inv.status === 'paid'"
+                        [class.bg-danger]="inv.status !== 'paid'">
+                    <i class="ti ti-point-filled me-1"></i>{{ inv.status | titlecase }}
                   </span>
                 </td>
-                <td>{{ s.phone || '+92 300 0000000' }}</td>
-                <td>
-                  <div class="d-flex flex-wrap gap-1">
-                    <span class="badge bg-light text-dark border fs-11" *ngFor="let acc of (s.module_access || [])">
-                      {{ acc.module | uppercase }}:
-                      <span class="text-success" *ngIf="acc.can_view">V</span>
-                      <span class="text-primary ms-1" *ngIf="acc.can_add_edit">E</span>
-                      <span class="text-warning ms-1" *ngIf="acc.can_book">B</span>
-                      <span class="text-danger ms-1" *ngIf="acc.can_approve_refund">R</span>
-                    </span>
-                    <span class="fs-12 text-muted" *ngIf="!s.module_access || s.module_access.length === 0">Full Role Access</span>
+                <td class="action-table-data">
+                  <div class="edit-delete-action justify-content-end">
+                    <a class="me-2 p-2" href="javascript:void(0);" (click)="openInvoicePreview(inv)" title="View Invoice">
+                      <i class="ti ti-eye fs-16"></i>
+                    </a>
+                    <a *ngIf="inv.status === 'unpaid'" class="p-2 text-success" href="javascript:void(0);" (click)="markInvoicePaid(inv)" title="Mark as Paid">
+                      <i class="ti ti-circle-check fs-16"></i>
+                    </a>
                   </div>
-                </td>
-                <td>
-                  <span class="badge rounded-pill px-2 py-1"
-                        [class.bg-success-transparent]="s.is_active"
-                        [class.text-success]="s.is_active"
-                        [class.bg-danger-transparent]="!s.is_active"
-                        [class.text-danger]="!s.is_active">
-                    {{ s.is_active ? 'ACTIVE' : 'DISABLED' }}
-                  </span>
-                </td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-outline-primary rounded-pill me-1" (click)="openEditPermissionsModal(s)">
-                    <i class="ti ti-adjustments me-1"></i> Permissions
-                  </button>
-                  <button class="btn btn-sm btn-light rounded-circle" (click)="toggleStaffStatus(s)" title="Toggle Status">
-                    <i class="ti ti-power fs-14"></i>
-                  </button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB: MANUAL INVENTORY & FLEET (No GDS / 3rd Party APIs)   -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'inventory'" class="tab-content-area animate__animated animate__fadeIn">
-    <!-- Sub-navigation for inventory -->
-    <div class="d-flex align-items-center gap-2 mb-4 border-bottom pb-3 flex-wrap">
-      <button class="btn btn-sm rounded-pill px-3" [class.btn-primary]="inventorySubTab() === 'hotels'" [class.btn-light]="inventorySubTab() !== 'hotels'" (click)="setInventorySubTab('hotels')">
-        <i class="ti ti-building-skyscraper me-1"></i> Hotels & Quotas ({{ adminService.hotels().length }})
-      </button>
-      <button class="btn btn-sm rounded-pill px-3" [class.btn-primary]="inventorySubTab() === 'flights'" [class.btn-light]="inventorySubTab() !== 'flights'" (click)="setInventorySubTab('flights')">
-        <i class="ti ti-plane me-1"></i> Flight Routes ({{ adminService.flights().length }})
-      </button>
-      <button class="btn btn-sm rounded-pill px-3" [class.btn-primary]="inventorySubTab() === 'vehicles'" [class.btn-light]="inventorySubTab() !== 'vehicles'" (click)="setInventorySubTab('vehicles')">
-        <i class="ti ti-car me-1"></i> Fleet & Drivers ({{ adminService.vehicles().length }})
-      </button>
-      <button class="btn btn-sm rounded-pill px-3" [class.btn-primary]="inventorySubTab() === 'corporate'" [class.btn-light]="inventorySubTab() !== 'corporate'" (click)="setInventorySubTab('corporate')">
-        <i class="ti ti-briefcase me-1"></i> Corporate Accounts ({{ adminService.corporate().length }})
-      </button>
-      <button class="btn btn-sm rounded-pill px-3" [class.btn-primary]="inventorySubTab() === 'invoices'" [class.btn-light]="inventorySubTab() !== 'invoices'" (click)="setInventorySubTab('invoices')">
-        <i class="ti ti-receipt me-1"></i> Invoices & Billing ({{ adminService.invoices().length }})
-      </button>
-    </div>
-
-    <!-- Hotels Subtab -->
-    <div *ngIf="inventorySubTab() === 'hotels'">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0 text-dark">Hotel Listings (Manual Allotment Calendar)</h6>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" (click)="createHotelModalOpen.set(true)">
-          <i class="ti ti-plus me-1"></i> Add Hotel
-        </button>
-      </div>
-      <div class="row g-3">
-        <div class="col-md-6 col-12" *ngFor="let h of adminService.hotels()">
-          <div class="card rounded-4 border shadow-sm p-3">
-            <div class="d-flex gap-3">
-              <img [src]="h.cover_image || 'assets/user/img/tour/tour-1.jpg'" alt="" class="rounded-3 object-fit-cover" style="width: 120px; height: 100px;">
-              <div>
-                <h6 class="fw-bold text-dark mb-1">{{ h.name }}</h6>
-                <p class="fs-12 text-muted mb-1">{{ h.city }} &bull; Star Rating: {{ h.star_rating }} / 5.0</p>
-                <span class="badge bg-teal-transparent text-teal rounded-pill px-2 py-1 fs-11">
-                  {{ h.rooms?.length || 1 }} Room Types Listed
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Flights Subtab -->
-    <div *ngIf="inventorySubTab() === 'flights'">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0 text-dark">Manual Flight Schedules (No GDS Required)</h6>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" (click)="createFlightModalOpen.set(true)">
-          <i class="ti ti-plus me-1"></i> List Flight Route
-        </button>
-      </div>
-      <div class="table-responsive bg-white rounded-4 border shadow-sm">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Flight #</th>
-              <th>Airline</th>
-              <th>Route</th>
-              <th>Departure / Arrival</th>
-              <th>Available Seats</th>
-              <th>Adult Fare</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let f of adminService.flights()">
-              <td><strong>{{ f.flight_number }}</strong></td>
-              <td>{{ f.airline_name }}</td>
-              <td>{{ f.departure_airport }} ({{ f.departure_city }}) &rarr; {{ f.arrival_airport }} ({{ f.arrival_city }})</td>
-              <td class="fs-12">{{ f.departure_time | date:'short' }}</td>
-              <td><span class="badge bg-success-transparent text-success">{{ f.available_seats }} / {{ f.total_seats }} Seats</span></td>
-              <td><strong class="text-primary">PKR {{ f.adult_price | number }}</strong></td>
-              <td><span class="badge bg-primary-transparent text-primary">{{ f.status | uppercase }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Vehicles Subtab -->
-    <div *ngIf="inventorySubTab() === 'vehicles'">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0 text-dark">Vehicle Fleet & Mountain Transfers</h6>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" (click)="createVehicleModalOpen.set(true)">
-          <i class="ti ti-plus me-1"></i> Register Vehicle
-        </button>
-      </div>
-      <div class="row g-3">
-        <div class="col-md-6 col-12" *ngFor="let v of adminService.vehicles()">
-          <div class="card rounded-4 border shadow-sm p-3">
-            <div class="d-flex gap-3">
-              <img [src]="v.cover_image || 'assets/user/img/tour/tour-2.jpg'" alt="" class="rounded-3 object-fit-cover" style="width: 120px; height: 100px;">
-              <div>
-                <h6 class="fw-bold text-dark mb-1">{{ v.name }}</h6>
-                <p class="fs-12 text-muted mb-1">{{ v.make }} {{ v.model_year }} &bull; Plate: {{ v.license_plate || 'ICT-GB' }}</p>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge bg-secondary-transparent text-secondary rounded-pill px-2 py-1 fs-11">{{ v.seats_capacity }} Seats</span>
-                  <strong class="text-success fs-13">PKR {{ v.daily_rate | number }} / Day</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Corporate Subtab -->
-    <div *ngIf="inventorySubTab() === 'corporate'">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0 text-dark">Corporate Client Organizations</h6>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" (click)="createCorporateModalOpen.set(true)">
-          <i class="ti ti-plus me-1"></i> New Corporate Account
-        </button>
-      </div>
-      <div class="table-responsive bg-white rounded-4 border shadow-sm">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Company Name</th>
-              <th>Account Code</th>
-              <th>Contact Lead</th>
-              <th>Credit Limit</th>
-              <th>Current Balance</th>
-              <th>Corporate Discount</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of adminService.corporate()">
-              <td><strong>{{ c.company_name }}</strong></td>
-              <td><code>{{ c.company_code }}</code></td>
-              <td>{{ c.contact_name }} ({{ c.contact_email }})</td>
-              <td>PKR {{ c.credit_limit | number }}</td>
-              <td><span class="badge bg-warning-transparent text-warning">PKR {{ c.current_balance | number }}</span></td>
-              <td>{{ c.discount_rate_percentage }}%</td>
-              <td><span class="badge bg-success-transparent text-success">{{ c.status | uppercase }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Invoices Subtab -->
-    <div *ngIf="inventorySubTab() === 'invoices'">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0 text-dark">Invoices & Corporate Billing</h6>
-        <button class="btn btn-primary btn-sm rounded-pill px-3" (click)="createInvoiceModalOpen.set(true)">
-          <i class="ti ti-plus me-1"></i> Generate Invoice
-        </button>
-      </div>
-      <div class="table-responsive bg-white rounded-4 border shadow-sm">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Invoice #</th>
-              <th>Title / Description</th>
-              <th>Due Date</th>
-              <th>Total Amount</th>
-              <th>Status</th>
-              <th class="text-end">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let inv of adminService.invoices()">
-              <td><strong>{{ inv.invoice_number }}</strong></td>
-              <td>{{ inv.title }}</td>
-              <td class="fs-12">{{ inv.due_date | date:'mediumDate' }}</td>
-              <td><strong class="text-primary">PKR {{ inv.total_amount | number }}</strong></td>
-              <td>
-                <span class="badge rounded-pill px-2 py-1" [class.bg-success-transparent]="inv.status === 'paid'" [class.text-success]="inv.status === 'paid'" [class.bg-danger-transparent]="inv.status === 'unpaid'" [class.text-danger]="inv.status === 'unpaid'">
-                  {{ inv.status | uppercase }}
-                </span>
-              </td>
-              <td class="text-end">
-                <button class="btn btn-sm btn-outline-success rounded-pill px-3" *ngIf="inv.status === 'unpaid'" (click)="markInvoicePaid(inv)">
-                  Mark Paid
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <app-table-pagination
+          [totalItems]="filteredInvoices.length"
+          [currentPage]="invoicePage()"
+          [pageSize]="invoicePageSize()"
+          (pageChange)="invoicePage.set($event)"
+          (pageSizeChange)="invoicePageSize.set($event); invoicePage.set(1)">
+        </app-table-pagination>
       </div>
     </div>
   </div>
@@ -891,10 +785,13 @@
           <p class="fs-13 text-muted mb-0">Review listed itineraries, batches, pricing, and spotlight featured packages.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <div class="input-group input-group-sm" style="width: 250px;">
+          <div class="input-group input-group-sm" style="width: 230px;">
             <span class="input-group-text bg-light border-0"><i class="ti ti-search"></i></span>
             <input type="text" class="form-control bg-light border-0" placeholder="Search tours..." [ngModel]="tourSearch()" (ngModelChange)="tourSearch.set($event)">
           </div>
+          <button class="btn btn-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1" (click)="createTourModalOpen.set(true)">
+            <i class="ti ti-plus fs-14"></i> Add Tour
+          </button>
         </div>
       </div>
       <div class="card-body p-4">
@@ -933,15 +830,22 @@
                   <span class="fs-13 fw-semibold">{{ t.duration_days }}D / {{ t.duration_nights }}N</span>
                 </td>
                 <td>
-                  <strong class="text-primary">PKR {{ (t.discount_price || t.base_price) | number }}</strong>
+                  <strong class="text-primary">USD {{ (t.discount_price || t.base_price) | number }}</strong>
                 </td>
                 <td>
-                  <button class="btn btn-sm rounded-pill"
+                  <button *ngIf="isSuperAdmin()" class="btn btn-sm rounded-pill"
                           [class.btn-warning]="t.is_featured"
                           [class.btn-outline-secondary]="!t.is_featured"
                           (click)="toggleTourFeatured(t)">
                     <i class="ti ti-star"></i> {{ t.is_featured ? 'Featured' : 'Standard' }}
                   </button>
+                  <span *ngIf="!isSuperAdmin()" class="badge rounded-pill px-2 py-1"
+                        [class.bg-warning-transparent]="t.is_featured"
+                        [class.text-warning]="t.is_featured"
+                        [class.bg-light]="!t.is_featured"
+                        [class.text-muted]="!t.is_featured">
+                    {{ t.is_featured ? 'Featured' : 'Standard' }}
+                  </span>
                 </td>
                 <td>
                   <span class="badge bg-success-transparent text-success rounded-pill px-3 py-1">
@@ -969,7 +873,7 @@
       <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
           <h5 class="fw-bold mb-1 text-dark">
-            {{ isCustomer() ? 'My Bookings & Verified Boarding Passes' : 'Bookings Ledger & Digital Passes' }}
+            Bookings Ledger & Digital Passes
           </h5>
           <p class="fs-13 text-muted mb-0">Passenger booking records, settlements, and digital QR tokens.</p>
         </div>
@@ -1024,8 +928,8 @@
                   <span class="fs-12 text-muted">{{ b.travel_date | date:'mediumDate' }}</span>
                 </td>
                 <td>
-                  <strong class="text-dark">PKR {{ b.total_amount | number }}</strong>
-                  <span class="fs-11 text-success d-block" *ngIf="b.discount_amount > 0">-PKR {{ b.discount_amount | number }} Promo</span>
+                  <strong class="text-dark">USD {{ b.total_amount | number }}</strong>
+                  <span class="fs-11 text-success d-block" *ngIf="b.discount_amount > 0">-USD {{ b.discount_amount | number }} Promo</span>
                 </td>
                 <td>
                   <span class="badge bg-light text-dark">{{ b.payment_method | uppercase }}</span>
@@ -1056,7 +960,7 @@
       <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
           <h5 class="fw-bold mb-1 text-dark">
-            {{ isSuperAdmin() ? 'Platform Users & Role Governance' : 'Agency Staff & Guides' }}
+            Platform Users & Role Governance
           </h5>
           <p class="fs-13 text-muted mb-0">Oversee Super Admins, Agency Partners, Tour Guides, and Travelers.</p>
         </div>
@@ -1139,103 +1043,6 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- TAB 6: PROMO COUPONS MANAGEMENT                           -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div *ngIf="activeTab() === 'coupons'" class="tab-content-area animate__animated animate__fadeIn">
-    <div class="row g-4">
-      <!-- Create Coupon Form -->
-      <div class="col-xl-4 col-12">
-        <div class="card border-0 rounded-4 shadow-sm">
-          <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-            <h5 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-              <i class="ti ti-tag text-primary fs-20"></i> Create Promo Coupon
-            </h5>
-            <p class="fs-13 text-muted mb-0">Launch promotional discount campaigns.</p>
-          </div>
-          <div class="card-body p-4">
-            <div class="alert alert-success py-2 px-3 fs-13 rounded-3 mb-3" *ngIf="couponSuccessMsg()">
-              <i class="ti ti-check me-1"></i> {{ couponSuccessMsg() }}
-            </div>
-
-            <form (ngSubmit)="submitCreateCoupon()">
-              <div class="mb-3">
-                <label class="form-label fs-13 fw-semibold">Coupon Code</label>
-                <input type="text" class="form-control" placeholder="e.g. AUTUMN15" [(ngModel)]="newCoupon.code" name="code" required style="text-transform: uppercase;">
-              </div>
-              <div class="row g-2 mb-3">
-                <div class="col-6">
-                  <label class="form-label fs-13 fw-semibold">Type</label>
-                  <select class="form-select" [(ngModel)]="newCoupon.discount_type" name="discount_type">
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Fixed (PKR)</option>
-                  </select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label fs-13 fw-semibold">Value</label>
-                  <input type="number" class="form-control" placeholder="10" [(ngModel)]="newCoupon.discount_value" name="discount_value" required>
-                </div>
-              </div>
-              <div class="row g-2 mb-3">
-                <div class="col-6">
-                  <label class="form-label fs-13 fw-semibold">Min Spend (PKR)</label>
-                  <input type="number" class="form-control" placeholder="10000" [(ngModel)]="newCoupon.min_spend" name="min_spend">
-                </div>
-                <div class="col-6">
-                  <label class="form-label fs-13 fw-semibold">Max Discount (PKR)</label>
-                  <input type="number" class="form-control" placeholder="5000" [(ngModel)]="newCoupon.max_discount" name="max_discount">
-                </div>
-              </div>
-              <div class="mb-4">
-                <label class="form-label fs-13 fw-semibold">Usage Limit</label>
-                <input type="number" class="form-control" placeholder="100" [(ngModel)]="newCoupon.usage_limit" name="usage_limit">
-              </div>
-              <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">
-                <i class="ti ti-plus me-1"></i> Create Promo Coupon
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Active Coupons List -->
-      <div class="col-xl-8 col-12">
-        <div class="card border-0 rounded-4 shadow-sm">
-          <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-            <h5 class="fw-bold mb-1 text-dark">Active Promo Coupons</h5>
-            <p class="fs-13 text-muted mb-0">Coupons currently accepted at traveler checkout.</p>
-          </div>
-          <div class="card-body p-4">
-            <div class="row g-3">
-              <div class="col-md-6 col-12" *ngFor="let c of adminService.coupons()">
-                <div class="coupon-card p-3 border rounded-4 bg-light position-relative overflow-hidden">
-                  <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="badge bg-primary px-3 py-2 fs-13 fw-bold rounded-pill text-white tracking-wider">
-                      {{ c.code }}
-                    </span>
-                    <span class="badge bg-success-transparent text-success rounded-pill px-2 py-1 fs-11">
-                      ACTIVE
-                    </span>
-                  </div>
-                  <h4 class="fw-bold text-dark mb-1">
-                    {{ c.discount_type === 'percentage' ? c.discount_value + '% OFF' : 'PKR ' + (c.discount_value | number) + ' OFF' }}
-                  </h4>
-                  <p class="fs-12 text-muted mb-2">
-                    Min Spend: PKR {{ (c.min_spend || 0) | number }} &bull; Max Cap: PKR {{ (c.max_discount || c.discount_value) | number }}
-                  </p>
-                  <div class="d-flex align-items-center justify-content-between fs-11 text-muted border-top pt-2">
-                    <span>Redeemed: <strong>{{ c.used_count || 0 }}</strong> times</span>
-                    <span>Limit: {{ c.usage_limit || 500 }} uses</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
   <!-- DIGITAL QR BOARDING PASS MODAL                            -->
   <!-- ═════════════════════════════════════════════════════════ -->
   <div class="modal fade show d-block" *ngIf="selectedBooking()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
@@ -1277,7 +1084,7 @@
               </div>
               <div class="col-sm-3 col-6">
                 <span class="fs-11 text-muted d-block">Total Paid</span>
-                <strong class="text-success">PKR {{ selectedBooking()?.total_amount | number }}</strong>
+                <strong class="text-success">USD {{ selectedBooking()?.total_amount | number }}</strong>
               </div>
             </div>
 
@@ -1307,6 +1114,11 @@
           <button type="button" class="btn btn-primary rounded-pill px-4" onclick="window.print()">
             <i class="ti ti-printer me-1"></i> Print Pass
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ═════════════════════════════════════════════════════════ -->
   <!-- MODAL: ONBOARD NEW AGENCY (Super Admin Only)               -->
   <!-- ═════════════════════════════════════════════════════════ -->
@@ -1346,20 +1158,13 @@
               </div>
             </div>
 
-            <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">Subscription & Trial Lifecycle</h6>
+            <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">Trial Lifecycle</h6>
             <div class="row g-3 mb-4">
               <div class="col-md-6 col-12">
-                <label class="form-label fs-13 fw-semibold">Assigned Subscription Plan</label>
-                <select class="form-select" [(ngModel)]="newAgencyData.subscription_plan_id" name="subscription_plan_id">
-                  <option [ngValue]="null">Select SaaS Plan</option>
-                  <option *ngFor="let p of adminService.plans()" [ngValue]="p.id">{{ p.name }} (${{ p.price }}/mo - {{ p.commission_rate }}% Comm.)</option>
-                </select>
-              </div>
-              <div class="col-md-3 col-12">
                 <label class="form-label fs-13 fw-semibold">Free Trial (Days)</label>
                 <input type="number" class="form-control" [(ngModel)]="newAgencyData.trial_days" name="trial_days" [disabled]="newAgencyData.is_permanently_free">
               </div>
-              <div class="col-md-3 col-12 d-flex align-items-end">
+              <div class="col-md-6 col-12 d-flex align-items-end">
                 <div class="form-check mb-2">
                   <input class="form-check-input" type="checkbox" id="permFreeCheck" [(ngModel)]="newAgencyData.is_permanently_free" name="is_permanently_free">
                   <label class="form-check-label fs-13 fw-semibold" for="permFreeCheck">Permanently Free</label>
@@ -1442,338 +1247,57 @@
   </div>
 
   <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: CREATE SAAS SUBSCRIPTION PLAN                      -->
+  <!-- MODAL: CREATE TOUR PACKAGE                                -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createPlanModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
+  <div class="modal fade show d-block" *ngIf="createTourModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
         <div class="modal-header bg-primary text-white py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <i class="ti ti-credit-card fs-20"></i>
-            <h5 class="modal-title fw-bold text-white mb-0">Create SaaS Subscription Tier</h5>
-          </div>
-          <button type="button" class="btn-close btn-close-white" (click)="createPlanModalOpen.set(false)"></button>
+          <h5 class="modal-title fw-bold text-white mb-0">Publish Tour Package</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="createTourModalOpen.set(false)"></button>
         </div>
         <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreatePlan()">
+          <form (ngSubmit)="submitCreateTour()">
             <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Plan Name</label>
-              <input type="text" class="form-control" [(ngModel)]="newPlanData.name" name="planName" placeholder="e.g. Enterprise Premier" required>
+              <label class="form-label fs-13 fw-semibold">Tour Title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="newTourData.title" name="tourTitle" placeholder="e.g. 7 Days Hunza & Attabad Luxury Expedition" required>
             </div>
             <div class="row g-2 mb-3">
               <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Price ($ USD)</label>
-                <input type="number" class="form-control" [(ngModel)]="newPlanData.price" name="planPrice" required>
+                <label class="form-label fs-13 fw-semibold">Category</label>
+                <input type="text" class="form-control" [(ngModel)]="newTourData.category" name="tourCategory" required>
               </div>
               <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Staff Seat Limit</label>
-                <input type="number" class="form-control" [(ngModel)]="newPlanData.staff_limit" name="planStaffLimit" required>
+                <label class="form-label fs-13 fw-semibold">Difficulty</label>
+                <select class="form-select" [(ngModel)]="newTourData.difficulty" name="tourDiff">
+                  <option value="Easy">Easy</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="Challenging">Challenging</option>
+                  <option value="Strenuous">Strenuous</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-4">
+                <label class="form-label fs-13 fw-semibold">Days</label>
+                <input type="number" class="form-control" [(ngModel)]="newTourData.duration_days" name="tourDays" min="1" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label fs-13 fw-semibold">Nights</label>
+                <input type="number" class="form-control" [(ngModel)]="newTourData.duration_nights" name="tourNights" min="0" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label fs-13 fw-semibold">Price (USD)</label>
+                <input type="number" class="form-control" [(ngModel)]="newTourData.base_price" name="tourPrice" min="0" required>
               </div>
             </div>
             <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Platform Commission Rate (%)</label>
-              <input type="number" step="0.1" class="form-control" [(ngModel)]="newPlanData.commission_rate" name="planCommission" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Plan Summary</label>
-              <textarea class="form-control" rows="2" [(ngModel)]="newPlanData.description" name="planDesc"></textarea>
+              <label class="form-label fs-13 fw-semibold">Overview</label>
+              <textarea class="form-control" rows="2" [(ngModel)]="newTourData.overview" name="tourOverview"></textarea>
             </div>
             <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createPlanModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Save Plan</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: ADD STAFF MEMBER (Agency Owner)                    -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createStaffModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <i class="ti ti-user-plus fs-20"></i>
-            <h5 class="modal-title fw-bold text-white mb-0">Add Team / Staff Member</h5>
-          </div>
-          <button type="button" class="btn-close btn-close-white" (click)="createStaffModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateStaff()">
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Full Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" [(ngModel)]="newStaffData.name" name="staffName" placeholder="e.g. Asim Raza" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Email Address <span class="text-danger">*</span></label>
-              <input type="email" class="form-control" [(ngModel)]="newStaffData.email" name="staffEmail" placeholder="asim@northvoyagers.pk" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Phone / WhatsApp</label>
-              <input type="text" class="form-control" [(ngModel)]="newStaffData.phone" name="staffPhone" placeholder="+92 321 0000000">
-            </div>
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Staff Functional Role <span class="text-danger">*</span></label>
-              <select class="form-select" [(ngModel)]="newStaffData.role" name="staffRole" required>
-                <option value="operational_manager">Operational Manager (Full Inventory & Operations)</option>
-                <option value="sales_agent">Sales Agent (Direct Booking & Guest Inquiry)</option>
-                <option value="accountant">Accountant / Finance (Refunds, Invoices & Settlement)</option>
-                <option value="driver">Driver (Assigned Fleet Trips & Transfers)</option>
-                <option value="tour_guide">Tour Guide (Trip Manifest & Lead Guide)</option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label class="form-label fs-13 fw-semibold">Initial Password <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" [(ngModel)]="newStaffData.password" name="staffPassword" required>
-            </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createStaffModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">
-                <i class="ti ti-check me-1"></i> Create Staff Member
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: EDIT PERMISSION MATRIX (DogarX Interactive Matrix) -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="editPermissionsModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <i class="ti ti-adjustments fs-20"></i>
-            <div>
-              <h5 class="modal-title fw-bold text-white mb-0">Custom Module & Permission Matrix (Section 3.2)</h5>
-              <span class="fs-12 text-white-50">Staff Member: {{ selectedStaff?.name }} ({{ selectedStaff?.role | uppercase }})</span>
-            </div>
-          </div>
-          <button type="button" class="btn-close btn-close-white" (click)="editPermissionsModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <p class="fs-13 text-muted mb-3">
-            Check the granular action permissions permitted for this staff account across agency modules:
-          </p>
-
-          <div class="table-responsive bg-white rounded-4 border shadow-sm mb-4">
-            <table class="table table-hover align-middle mb-0 text-center">
-              <thead class="table-light">
-                <tr>
-                  <th class="text-start py-3 ps-4 border-0">Module</th>
-                  <th class="border-0">Can View</th>
-                  <th class="border-0">Can Add / Edit</th>
-                  <th class="border-0">Can Book</th>
-                  <th class="border-0">Approve Refunds</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let row of staffPermissionsMatrix">
-                  <td class="text-start ps-4 fw-bold text-dark">
-                    <i class="ti ti-folder me-2 text-primary"></i>
-                    {{ row.module | uppercase }}
-                  </td>
-                  <td>
-                    <input type="checkbox" class="form-check-input fs-16" [(ngModel)]="row.can_view">
-                  </td>
-                  <td>
-                    <input type="checkbox" class="form-check-input fs-16" [(ngModel)]="row.can_add_edit">
-                  </td>
-                  <td>
-                    <input type="checkbox" class="form-check-input fs-16" [(ngModel)]="row.can_book">
-                  </td>
-                  <td>
-                    <input type="checkbox" class="form-check-input fs-16" [(ngModel)]="row.can_approve_refund">
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="text-end">
-            <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="editPermissionsModalOpen.set(false)">Cancel</button>
-            <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" (click)="submitUpdatePermissions()">
-              <i class="ti ti-device-floppy me-1"></i> Save Permission Matrix
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: CREATE HOTEL                                       -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createHotelModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <h5 class="modal-title fw-bold text-white mb-0">List Hotel (Manual Inventory)</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="createHotelModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateHotel()">
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Hotel Name</label>
-              <input type="text" class="form-control" [(ngModel)]="newHotelData.name" name="hotelName" placeholder="e.g. Hunza Serena View Inn" required>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">City</label>
-                <input type="text" class="form-control" [(ngModel)]="newHotelData.city" name="hotelCity" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Star Rating</label>
-                <input type="number" step="0.1" class="form-control" [(ngModel)]="newHotelData.star_rating" name="hotelStar">
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Address</label>
-              <input type="text" class="form-control" [(ngModel)]="newHotelData.address" name="hotelAddress" placeholder="Karimabad, Hunza Valley">
-            </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createHotelModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Save Hotel</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: LIST FLIGHT                                        -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createFlightModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <h5 class="modal-title fw-bold text-white mb-0">List Flight Route (Manual Seats)</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="createFlightModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateFlight()">
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Flight Number</label>
-                <input type="text" class="form-control" [(ngModel)]="newFlightData.flight_number" name="flightNum" placeholder="PK-607" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Airline Name</label>
-                <input type="text" class="form-control" [(ngModel)]="newFlightData.airline_name" name="flightAirline" required>
-              </div>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Departure (From)</label>
-                <input type="text" class="form-control" [(ngModel)]="newFlightData.departure_city" name="flightFrom" placeholder="Islamabad (ISB)" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Arrival (To)</label>
-                <input type="text" class="form-control" [(ngModel)]="newFlightData.arrival_city" name="flightTo" placeholder="Skardu (KDU)" required>
-              </div>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Adult Fare (PKR)</label>
-                <input type="number" class="form-control" [(ngModel)]="newFlightData.adult_price" name="flightFare" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Total Seats</label>
-                <input type="number" class="form-control" [(ngModel)]="newFlightData.total_seats" name="flightSeats" required>
-              </div>
-            </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createFlightModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Save Flight Route</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: REGISTER VEHICLE                                   -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createVehicleModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <h5 class="modal-title fw-bold text-white mb-0">Register Fleet Vehicle</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="createVehicleModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateVehicle()">
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Vehicle Title</label>
-              <input type="text" class="form-control" [(ngModel)]="newVehicleData.name" name="vehTitle" placeholder="Toyota Prado TX 4WD" required>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Seats Capacity</label>
-                <input type="number" class="form-control" [(ngModel)]="newVehicleData.seats_capacity" name="vehSeats" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Daily Rate (PKR)</label>
-                <input type="number" class="form-control" [(ngModel)]="newVehicleData.daily_rate" name="vehRate" required>
-              </div>
-            </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createVehicleModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Register Asset</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <!-- MODAL: CREATE CORPORATE ACCOUNT                           -->
-  <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createCorporateModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <h5 class="modal-title fw-bold text-white mb-0">Onboard Corporate Client</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="createCorporateModalOpen.set(false)"></button>
-        </div>
-        <div class="modal-body p-4 bg-light">
-          <form (ngSubmit)="submitCreateCorporate()">
-            <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Company Name</label>
-              <input type="text" class="form-control" [(ngModel)]="newCorporateData.company_name" name="corpCompany" placeholder="Engro Corp Pakistan" required>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Contact Lead Name</label>
-                <input type="text" class="form-control" [(ngModel)]="newCorporateData.contact_name" name="corpLead" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Contact Email</label>
-                <input type="email" class="form-control" [(ngModel)]="newCorporateData.contact_email" name="corpEmail" required>
-              </div>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Credit Limit (PKR)</label>
-                <input type="number" class="form-control" [(ngModel)]="newCorporateData.credit_limit" name="corpLimit">
-              </div>
-              <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Discount Rate (%)</label>
-                <input type="number" class="form-control" [(ngModel)]="newCorporateData.discount_rate_percentage" name="corpDisc">
-              </div>
-            </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createCorporateModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Save Corporate Account</button>
+              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createTourModalOpen.set(false)">Cancel</button>
+              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Publish Tour</button>
             </div>
           </form>
         </div>
@@ -1784,38 +1308,236 @@
   <!-- ═════════════════════════════════════════════════════════ -->
   <!-- MODAL: GENERATE INVOICE                                   -->
   <!-- ═════════════════════════════════════════════════════════ -->
-  <div class="modal fade show d-block" *ngIf="createInvoiceModalOpen()" style="background: rgba(0,0,0,0.6);" tabindex="-1">
+  <div class="modal fade show d-block" *ngIf="createInvoiceModalOpen()" style="background: rgba(15,23,42,0.55);" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="modal-header bg-primary text-white py-3 px-4">
-          <h5 class="modal-title fw-bold text-white mb-0">Generate Billing Invoice</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="createInvoiceModalOpen.set(false)"></button>
+        <div class="modal-header bg-white border-bottom py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <span class="dp-head-icon is-orange"><i class="ti ti-file-invoice fs-18"></i></span>
+            <h5 class="modal-title fw-bold text-dark mb-0">Generate Billing Invoice</h5>
+          </div>
+          <button type="button" class="btn-close" (click)="createInvoiceModalOpen.set(false)"></button>
         </div>
-        <div class="modal-body p-4 bg-light">
+        <div class="modal-body p-4">
           <form (ngSubmit)="submitCreateInvoice()">
             <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Invoice Title / Description</label>
-              <input type="text" class="form-control" [(ngModel)]="newInvoiceData.title" name="invTitle" placeholder="Corporate Alpine Tour Expedition" required>
+              <label class="form-label fs-13 fw-semibold">Invoice Title / Description <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="newInvoiceData.title" name="invTitle" placeholder="e.g. Bali Holiday Package — Group Booking (6 Pax)" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-4">
+                <label class="form-label fs-12 fw-semibold">Subtotal ($) <span class="text-danger">*</span></label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.subtotal" name="invSubtotal" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label fs-12 fw-semibold">Tax ($)</label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.tax_amount" name="invTax">
+              </div>
+              <div class="col-4">
+                <label class="form-label fs-12 fw-semibold">Discount ($)</label>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.discount_amount" name="invDisc">
+              </div>
             </div>
             <div class="row g-2 mb-3">
               <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Subtotal Amount (PKR)</label>
-                <input type="number" class="form-control" [(ngModel)]="newInvoiceData.subtotal" name="invSubtotal" required>
+                <label class="form-label fs-12 fw-semibold">Due Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.due_date" name="invDue" required>
               </div>
               <div class="col-6">
-                <label class="form-label fs-13 fw-semibold">Tax Amount (PKR)</label>
-                <input type="number" class="form-control" [(ngModel)]="newInvoiceData.tax_amount" name="invTax">
+                <label class="form-label fs-12 fw-semibold">Calculated Grand Total</label>
+                <div class="dp-inv-total-box">${{ newInvoiceLiveTotal | number:'1.2-2' }} USD</div>
               </div>
             </div>
             <div class="mb-3">
-              <label class="form-label fs-13 fw-semibold">Due Date</label>
-              <input type="date" class="form-control" [(ngModel)]="newInvoiceData.due_date" name="invDue" required>
+              <label class="form-label fs-12 fw-semibold">Notes / Payment Instructions</label>
+              <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="newInvoiceData.notes" name="invNotes" placeholder="Bank transfer details or package notes..."></textarea>
             </div>
-            <div class="text-end">
-              <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" (click)="createInvoiceModalOpen.set(false)">Cancel</button>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">Dispatch Invoice</button>
+            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+              <button type="button" class="btn btn-light border btn-sm px-3" (click)="createInvoiceModalOpen.set(false)">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
+                <i class="ti ti-send me-1"></i>Create Invoice
+              </button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <!-- FULLSCREEN MODAL: DREAMS POS INVOICE DETAILS              -->
+  <!-- ═════════════════════════════════════════════════════════ -->
+  <div class="inv-fs-backdrop" *ngIf="selectedInvoice()">
+    <div class="inv-fs-shell">
+      <!-- Top Bar -->
+      <div class="inv-fs-topbar">
+        <div class="d-flex align-items-center gap-3">
+          <span class="dp-head-icon is-orange"><i class="ti ti-file-invoice fs-18"></i></span>
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">Invoice Details</h5>
+            <small class="text-muted">Official printable invoice preview &mdash; {{ selectedInvoice()?.invoice_number }}</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-dark btn-sm d-inline-flex align-items-center" (click)="closeInvoicePreview()">
+            <i class="ti ti-arrow-left me-1"></i>Back to Invoices
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable DreamsPOS invoice-details.html Body -->
+      <div class="inv-fs-body">
+        <div class="inv-fs-container">
+          <div class="card border shadow-sm mb-4">
+            <div class="card-body p-4 p-md-5">
+              <!-- Row 1: Logo + Invoice No / Dates -->
+              <div class="row justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div class="col-md-6">
+                  <div class="mb-2">
+                    <img src="assets/dashboard/img/logo.svg" width="140" class="img-fluid" alt="YettoExplore">
+                  </div>
+                  <p class="mb-0 text-muted fs-13">
+                    {{ auth.currentUser()?.agency?.city || 'Islamabad' }}, {{ auth.currentUser()?.agency?.country_region || 'Pakistan' }}
+                  </p>
+                </div>
+                <div class="col-md-6">
+                  <div class="text-md-end mt-3 mt-md-0">
+                    <h5 class="text-muted mb-1">Invoice No <span class="text-primary fw-bold">#{{ selectedInvoice()?.invoice_number }}</span></h5>
+                    <p class="mb-1 fw-medium fs-13">Created Date : <span class="text-dark">{{ selectedInvoice()?.created_at | date:'MMM dd, yyyy' }}</span></p>
+                    <p class="mb-0 fw-medium fs-13">Due Date : <span class="text-dark">{{ selectedInvoice()?.due_date | date:'MMM dd, yyyy' }}</span></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 2: From / To / Payment Status + QR -->
+              <div class="row border-bottom pb-3 mb-4">
+                <div class="col-md-5 mb-3 mb-md-0">
+                  <p class="text-dark mb-2 fw-semibold">From</p>
+                  <div>
+                    <h5 class="fw-bold mb-1">{{ adminService.trialStatus()?.agency_name || auth.currentUser()?.agency?.name || 'Yet To Explore' }}</h5>
+                    <p class="mb-1 text-muted fs-13">{{ auth.currentUser()?.agency?.city || 'Blue Area, Islamabad' }}, {{ auth.currentUser()?.agency?.country_region || 'Pakistan' }}</p>
+                    <p class="mb-1 text-muted fs-13">Email : <span class="text-dark">{{ auth.currentUser()?.email || 'billing@yettoexplore.com' }}</span></p>
+                    <p class="mb-0 text-muted fs-13">Phone : <span class="text-dark">{{ auth.currentUser()?.phone || '+92 300 0000000' }}</span></p>
+                  </div>
+                </div>
+                <div class="col-md-5 mb-3 mb-md-0">
+                  <p class="text-dark mb-2 fw-semibold">To</p>
+                  <div>
+                    <h5 class="fw-bold mb-1">{{ selectedInvoice()?.user?.name || 'Valued Client' }}</h5>
+                    <p class="mb-1 text-muted fs-13" *ngIf="selectedInvoice()?.booking?.booking_number">Booking Ref : <span class="text-dark">{{ selectedInvoice()?.booking?.booking_number }}</span></p>
+                    <p class="mb-1 text-muted fs-13">Email : <span class="text-dark">{{ selectedInvoice()?.user?.email || 'client@yettoexplore.com' }}</span></p>
+                    <p class="mb-0 text-muted fs-13">Phone : <span class="text-dark">{{ selectedInvoice()?.user?.phone || '—' }}</span></p>
+                  </div>
+                </div>
+                <div class="col-md-2">
+                  <div class="text-md-end">
+                    <p class="text-muted mb-2 fw-medium fs-13">Payment Status</p>
+                    <span class="badge fs-11 px-2 py-1 rounded"
+                          [class.bg-success]="selectedInvoice()?.status === 'paid'"
+                          [class.bg-danger]="selectedInvoice()?.status !== 'paid'">
+                      <i class="ti ti-point-filled me-1"></i>{{ selectedInvoice()?.status | titlecase }}
+                    </span>
+                    <div class="mt-3">
+                      <img src="assets/dashboard/img/qr.svg" class="img-fluid" style="max-width: 78px;" alt="QR">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3: Invoice For + Line Item Table -->
+              <div class="mb-4">
+                <p class="fw-medium text-muted mb-2">Invoice For : <span class="text-dark fw-semibold">{{ selectedInvoice()?.title }}</span></p>
+                <div class="table-responsive">
+                  <table class="table mb-0">
+                    <thead class="thead-light">
+                      <tr>
+                        <th>Description</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Cost</th>
+                        <th class="text-end">Discount</th>
+                        <th class="text-end">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><h6 class="mb-0 fw-semibold text-dark">{{ selectedInvoice()?.title }}</h6></td>
+                        <td class="text-dark fw-medium text-end">1</td>
+                        <td class="text-dark fw-medium text-end">${{ selectedInvoice()?.subtotal | number:'1.2-2' }}</td>
+                        <td class="text-dark fw-medium text-end">${{ selectedInvoice()?.discount_amount || 0 | number:'1.2-2' }}</td>
+                        <td class="text-dark fw-bold text-end">${{ selectedInvoice()?.total_amount | number:'1.2-2' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Row 4: Sub Total / Discount / Tax / Total Amount -->
+              <div class="row border-bottom pb-3 mb-4">
+                <div class="col-md-5 ms-auto">
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <p class="mb-0 text-muted">Sub Total</p>
+                    <p class="text-dark fw-medium mb-0">${{ selectedInvoice()?.subtotal | number:'1.2-2' }}</p>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <p class="mb-0 text-muted">Discount</p>
+                    <p class="text-dark fw-medium mb-0">${{ selectedInvoice()?.discount_amount || 0 | number:'1.2-2' }}</p>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <p class="mb-0 text-muted">Tax / VAT</p>
+                    <p class="text-dark fw-medium mb-0">${{ selectedInvoice()?.tax_amount || 0 | number:'1.2-2' }}</p>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center pt-1">
+                    <h5 class="fw-bold mb-0">Total Amount</h5>
+                    <h5 class="fw-bold text-primary mb-0">${{ selectedInvoice()?.total_amount | number:'1.2-2' }} {{ selectedInvoice()?.currency || 'USD' }}</h5>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 5: Terms & Notes + Signature -->
+              <div class="row align-items-center border-bottom pb-3 mb-4">
+                <div class="col-md-7">
+                  <div class="mb-3">
+                    <h6 class="fw-bold mb-1">Terms and Conditions</h6>
+                    <p class="text-muted fs-13 mb-0">Please settle this invoice on or before the due date to confirm your travel reservation and hotel allocations.</p>
+                  </div>
+                  <div>
+                    <h6 class="fw-bold mb-1">Notes</h6>
+                    <p class="text-muted fs-13 mb-0">{{ selectedInvoice()?.notes || 'Please quote the invoice number when remitting payment.' }}</p>
+                  </div>
+                </div>
+                <div class="col-md-5">
+                  <div class="text-md-end mt-3 mt-md-0">
+                    <img src="assets/dashboard/img/sign.svg" class="img-fluid mb-2" style="max-height: 48px;" alt="Authorized Signature">
+                    <h6 class="fs-14 fw-semibold mb-0">{{ displayUserName() }}</h6>
+                    <p class="text-muted fs-12 mb-0">{{ isSuperAdmin() ? 'Platform Administrator' : 'Agency Owner' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 6: Bottom Brand & Payment Details -->
+              <div class="text-center">
+                <div class="mb-2 d-flex align-items-center justify-content-center">
+                  <img src="assets/dashboard/img/logo.svg" width="125" class="img-fluid" alt="YettoExplore">
+                </div>
+                <p class="text-dark fs-13 mb-1">
+                  Payment Method: <strong>{{ selectedInvoice()?.payment_method || 'Bank Transfer / IBAN' }}</strong>
+                </p>
+                <p class="fs-12 text-muted mb-0" *ngIf="selectedInvoice()?.paid_at">
+                  Paid On: <span class="text-dark">{{ selectedInvoice()?.paid_at | date:'medium' }}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons (Same as invoice-details.html) -->
+          <div class="d-flex justify-content-center align-items-center gap-2 mb-4">
+            <button type="button" class="btn btn-primary d-inline-flex align-items-center px-4" (click)="printCurrentInvoice()">
+              <i class="ti ti-printer me-2"></i>Print Invoice
+            </button>
+            <button type="button" class="btn btn-secondary d-inline-flex align-items-center px-4" (click)="cloneInvoice(selectedInvoice())">
+              <i class="ti ti-copy me-2"></i>Clone Invoice
+            </button>
+          </div>
         </div>
       </div>
     </div>

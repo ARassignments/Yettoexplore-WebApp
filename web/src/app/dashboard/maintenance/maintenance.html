@@ -1,0 +1,135 @@
+<div class="page-header">
+  <div class="add-item d-flex">
+    <div class="page-title">
+      <h4>System Maintenance &amp; Downtime</h4>
+      <h6>Control instant platform lock, scheduled downtime windows, and traveler warning banners</h6>
+    </div>
+  </div>
+  <div class="page-btn">
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadStatus()" [disabled]="loading()">
+      <i class="ti ti-refresh me-1"></i>Refresh Status
+    </button>
+  </div>
+</div>
+
+<!-- Live Status Hero Card -->
+<div class="maint-hero-card mb-4" [class.is-active]="state()?.is_active">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="maint-hero-icon" [class.is-active]="state()?.is_active">
+        <i [class]="state()?.is_active ? 'ti ti-shield-lock fs-26' : 'ti ti-circle-check fs-26'"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h5 class="fw-bold mb-0">
+            {{ state()?.is_active ? 'Maintenance Mode is ACTIVE' : 'Platform is Live & Operational' }}
+          </h5>
+          <span class="badge" [class.bg-danger]="state()?.is_active" [class.bg-success]="!state()?.is_active">
+            {{ state()?.is_active ? 'LOCKED' : 'ONLINE' }}
+          </span>
+          <span *ngIf="state()?.is_upcoming && !state()?.is_active" class="badge bg-warning text-dark">
+            Upcoming Window
+          </span>
+        </div>
+        <p class="text-muted fs-13 mb-0">
+          {{ state()?.is_active
+            ? 'Travelers and agency users see the maintenance notice. Super Admins retain full access.'
+            : 'All public pages, bookings, and agency workspaces are operating normally.' }}
+        </p>
+      </div>
+    </div>
+
+    <button type="button"
+            class="btn btn-lg fw-semibold px-4"
+            [class.btn-danger]="!state()?.is_instant"
+            [class.btn-success]="state()?.is_instant"
+            [disabled]="toggling() || loading()"
+            (click)="toggleInstant()">
+      <span *ngIf="toggling()" class="spinner-border spinner-border-sm me-2"></span>
+      <i *ngIf="!toggling()" [class]="state()?.is_instant ? 'ti ti-player-play me-2' : 'ti ti-power me-2'"></i>
+      {{ state()?.is_instant ? 'Turn OFF Maintenance' : 'Enable Instant Maintenance' }}
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Configuration Form -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="ti ti-calendar-time text-primary me-2"></i>Scheduled Maintenance Window &amp; Notice</h6>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold fs-13">Notice Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" [(ngModel)]="form.title" placeholder="e.g. Scheduled System Maintenance">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold fs-13">Public Message <span class="text-danger">*</span></label>
+            <textarea rows="3" class="form-control" [(ngModel)]="form.message" placeholder="Explain what is happening and when service will resume..."></textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold fs-13">Scheduled Start (Optional)</label>
+            <input type="datetime-local" class="form-control" [(ngModel)]="form.scheduled_start_at">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold fs-13">Estimated End (Optional)</label>
+            <input type="datetime-local" class="form-control" [(ngModel)]="form.scheduled_end_at">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold fs-13">Warning Banner Lead Time (Minutes)</label>
+            <input type="number" min="5" max="1440" class="form-control" [(ngModel)]="form.show_banner_before_minutes">
+            <small class="text-muted fs-11">Shows an upcoming downtime banner before the start time.</small>
+          </div>
+          <div class="col-md-6 d-flex align-items-center">
+            <div class="form-check form-switch mt-3">
+              <input class="form-check-input" type="checkbox" id="allowBrowseSwitch" [(ngModel)]="form.allow_public_browsing">
+              <label class="form-check-label fw-medium fs-13" for="allowBrowseSwitch">
+                Show warning banner only (allow read-only browsing)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 pt-3 border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearSchedule()" [disabled]="saving()">
+            <i class="ti ti-calendar-off me-1"></i>Clear Schedule
+          </button>
+          <button type="button" class="btn btn-primary px-4" (click)="saveSettings()" [disabled]="saving()">
+            <span *ngIf="saving()" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving()" class="ti ti-device-floppy me-1"></i>Save Configuration
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live User Preview -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-3 h-100">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="ti ti-eye text-primary me-2"></i>Live Traveler Notice Preview</h6>
+      </div>
+      <div class="card-body p-4 d-flex flex-column justify-content-between">
+        <div class="maint-preview-box">
+          <div class="maint-preview-badge">
+            <i class="ti ti-tool me-1"></i>{{ state()?.is_active ? 'Active Maintenance' : 'Preview Mode' }}
+          </div>
+          <h5 class="fw-bold text-dark mt-3 mb-2">{{ form.title || 'Scheduled System Maintenance' }}</h5>
+          <p class="text-muted fs-13 mb-3">{{ form.message || 'We will be back online shortly.' }}</p>
+          <div *ngIf="form.scheduled_start_at || form.scheduled_end_at" class="maint-preview-time">
+            <i class="ti ti-clock me-1 text-primary"></i>
+            <span *ngIf="form.scheduled_start_at">Start: {{ form.scheduled_start_at | date:'medium' }}</span>
+            <span *ngIf="form.scheduled_end_at" class="ms-2">• End: {{ form.scheduled_end_at | date:'medium' }}</span>
+          </div>
+        </div>
+
+        <div class="alert alert-light border mt-3 mb-0 fs-12 text-muted">
+          <i class="ti ti-info-circle text-primary me-1"></i>
+          <strong>Super Admin Bypass:</strong> Even when Maintenance Mode is active, Super Admin accounts can log in and manage the platform normally.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

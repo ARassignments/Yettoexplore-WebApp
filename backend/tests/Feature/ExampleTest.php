@@ -2,18 +2,16 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_api_gateway_root_is_restricted_and_health_check_is_up(): void
     {
-        $response = $this->get('/');
+        $this->get('/')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'API_GATEWAY_RESTRICTED');
 
-        $response->assertStatus(200);
+        $this->get('/up')->assertStatus(200);
     }
 }

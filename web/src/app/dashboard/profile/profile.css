@@ -1,0 +1,59 @@
+.profile-pic-upload {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.profile-pic {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  border: 1px dashed #d1d5db;
+  background: #f8fafc;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-pic .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.image-upload {
+  position: relative;
+  overflow: hidden;
+}
+
+.image-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pass-group {
+  position: relative;
+}
+
+.pass-group .toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #64748b;
+  font-size: 16px;
+}

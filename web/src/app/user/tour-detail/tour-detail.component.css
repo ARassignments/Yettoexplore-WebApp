@@ -1,11 +1,1462 @@
-.itinerary-timeline {
+/* ── Polished Togo Theme Tour Detail Hero Header ── */
+.td4-hero-banner {
+  background-size: cover;
+  background-position: center;
+  padding: 150px 0 80px;
+  min-height: 410px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.td4-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.td4-breadcrumb a {
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.td4-breadcrumb a:hover {
+  color: #fd4621;
+}
+
+.td4-bc-sep {
+  opacity: 0.5;
+}
+
+.td4-bc-current {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.td4-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.td4-hero-pill.td4-pill-accent {
+  background: #fd4621;
+  border-color: #fd4621;
+}
+
+.td4-hero-pill.td4-pill-rating {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.td4-hero-title {
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.18;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.td4-hero-meta {
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.td4-hero-meta i {
+  color: #fd4621;
+}
+
+.td4-hero-price-box {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  padding: 18px 24px;
+  min-width: 230px;
+}
+
+.td4-hero-price-label {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 4px;
+}
+
+.td4-hero-price-val {
+  font-size: 36px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.td4-hero-price-unit {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.td4-hero-price-old {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #fca5a5;
+  font-weight: 500;
+}
+
+/* ── Clean 2-Column Included / Excluded Cards ── */
+.td4-ie-card {
+  border-radius: 16px;
+  padding: 22px 24px;
+  border: 1px solid #eceef2;
+  background: #ffffff;
+}
+
+.td4-ie-included {
+  background: #f8fdf9;
+  border-color: #d1fae5;
+}
+
+.td4-ie-excluded {
+  background: #fff9f9;
+  border-color: #fee2e2;
+}
+
+.td4-ie-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.td4-ie-heading-inc {
+  color: #15803d;
+}
+
+.td4-ie-heading-exc {
+  color: #b91c1c;
+}
+
+.td4-ie-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.td4-ie-icon.inc {
+  background: #22c55e;
+}
+
+.td4-ie-icon.exc {
+  background: #ef4444;
+}
+
+.td4-ie-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.td4-ie-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.td4-ie-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.td4-ie-dot.inc {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.td4-ie-dot.exc {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Tour Detail 4 Gallery Mosaic */
+.td4-main-photo {
+  height: 430px;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.td4-side-photo {
+  height: 210px;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.td4-main-photo img,
+.td4-side-photo img {
+  transition: transform 0.35s ease;
+}
+
+.td4-main-photo:hover img,
+.td4-side-photo:hover img {
+  transform: scale(1.04);
+}
+
+/* ── Modern Togo Day-by-Day Itinerary Accordion Timeline ── */
+.td4-itin-expand-btn {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.td4-itin-expand-btn:hover {
+  border-color: #fd4621;
+  color: #fd4621;
+}
+
+.td4-itin-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.td4-itin-step {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.td4-itin-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  padding-top: 14px;
+}
+
+.td4-itin-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff3f0;
+  color: #fd4621;
+  border: 2px solid #fd4621;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.td4-itin-step.is-open .td4-itin-node {
+  background: #fd4621;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(253, 70, 33, 0.28);
+}
+
+.td4-itin-line {
+  width: 2px;
+  flex: 1;
+  min-height: 22px;
+  margin-top: 6px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #fd4621 0px,
+    #fd4621 5px,
+    transparent 5px,
+    transparent 10px
+  );
+  opacity: 0.45;
+}
+
+.td4-itin-card {
+  flex: 1;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.td4-itin-step.is-open .td4-itin-card {
+  border-color: rgba(253, 70, 33, 0.35);
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
+}
+
+.td4-itin-header {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.td4-itin-day-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(253, 70, 33, 0.1);
+  color: #fd4621;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.td4-itin-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #111111;
+}
+
+.td4-itin-chevron {
+  color: #6b7280;
+  display: inline-flex;
+  transition: transform 0.22s ease, color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.td4-itin-chevron.rotated {
+  transform: rotate(180deg);
+  color: #fd4621;
+}
+
+.td4-itin-body {
+  padding: 0 18px 18px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.td4-itin-desc {
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #4b5563;
+}
+
+.td4-itin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.td4-itin-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.td4-itin-meta-pill i {
+  color: #fd4621;
+  font-size: 15px;
+}
+
+/* FAQ Accordion */
+.td4-faq-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.td4-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111111;
+  text-align: left;
+  cursor: pointer;
+}
+
+.td4-faq-trigger.open {
+  color: #fd4c5c;
+}
+
+.td4-faq-plus {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.td4-faq-body {
+  padding: 0 20px 16px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #5b6670;
+}
+
+/* Extra Service Cards */
+.td4-service-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 18px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.td4-service-card:hover {
+  border-color: #fd4c5c;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+}
+
+.td4-service-card.selected {
+  border-color: #fd4c5c;
+  background: rgba(253, 76, 92, 0.04);
+}
+
+/* Viewport-Centered Responsive Lightbox Modal */
+.td4-lightbox {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(10, 14, 24, 0.92);
+  backdrop-filter: blur(6px);
+  z-index: 99999 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.td4-lightbox-inner {
   position: relative;
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
-.itinerary-item:last-child {
-  border-left-color: transparent !important;
+.td4-lb-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 56px;
+  box-sizing: border-box;
 }
 
-.font-bebas {
-  font-family: var(--font-bebas, "Bebas Neue", sans-serif);
+.td4-lb-img {
+  max-width: 100%;
+  max-height: 74vh;
+  width: auto;
+  height: auto;
+  border-radius: 14px;
+  object-fit: contain;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.td4-lb-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 26px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100000;
+  transition: background 0.2s ease;
+}
+
+.td4-lb-close:hover {
+  background: #fd4621;
+  border-color: #fd4621;
+}
+
+.td4-lb-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.td4-lb-nav.prev {
+  left: 0;
+}
+
+.td4-lb-nav.next {
+  right: 0;
+}
+
+.td4-lb-nav:hover {
+  background: #fd4621;
+  border-color: #fd4621;
+}
+
+.td4-lb-counter {
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.td4-lb-thumbs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.td4-lb-thumb-btn {
+  width: 64px;
+  height: 46px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.td4-lb-thumb-btn.active,
+.td4-lb-thumb-btn:hover {
+  opacity: 1;
+  border-color: #fd4621;
+}
+
+.td4-lb-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .td4-lb-stage {
+    padding: 0 38px;
+  }
+  .td4-lb-nav {
+    width: 34px;
+    height: 34px;
+    font-size: 22px;
+  }
+  .td4-lb-img {
+    max-height: 64vh;
+  }
+  .td4-lb-thumb-btn {
+    width: 52px;
+    height: 38px;
+  }
+}
+
+.td4-capacity-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6b7280;
+  padding: 8px 0 4px;
+}
+
+.td4-capacity-note.at-limit {
+  color: #dc2626;
+}
+
+/* ── Exact Togo Booking Sidebar & Why Booking Card ── */
+.td4-sidebar-sticky {
+  position: sticky;
+  top: 124px;
+  z-index: 10;
+}
+
+.td4-book-card {
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 20px;
+  padding: 26px 24px;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.06);
+}
+
+.td4-book-from {
+  display: block;
+  font-size: 14px;
+  color: #111111;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.td4-book-price-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.td4-book-old-price {
+  font-size: 24px;
+  color: #6b7280;
+  text-decoration: line-through;
+  font-weight: 500;
+}
+
+.td4-book-new-price {
+  font-size: 26px;
+  color: #111111;
+  font-weight: 700;
+}
+
+.td4-book-per {
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.td4-discount-pill {
+  display: inline-block;
+  background: #ff2233;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.td4-book-sub {
+  font-size: 13.5px;
+  color: #4b5563;
+}
+
+.td4-view-prices {
+  color: #111111;
+  font-weight: 600;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+
+.td4-price-breakdown {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.td4-book-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.td4-book-row-last {
+  border-bottom: none;
+  padding-bottom: 8px;
+}
+
+.td4-book-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: #111111;
+}
+
+.td4-inline-select,
+.td4-inline-date {
+  border: none !important;
+  outline: none !important;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  color: #111111;
+  text-align: right;
+  cursor: pointer;
+}
+
+.td4-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.td4-step-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #111111;
+  background: transparent;
+  color: #111111;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.td4-step-btn:hover:not(:disabled) {
+  background: #111111;
+  color: #ffffff;
+}
+
+.td4-step-btn:disabled {
+  border-color: #cbd5e1;
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.td4-step-num {
+  min-width: 16px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #111111;
+}
+
+.td4-btn-availability {
+  width: 100%;
+  padding: 13px 20px;
+  border-radius: 999px;
+  border: none;
+  background: #fd4621;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.td4-btn-availability:hover {
+  background: #e53a17;
+}
+
+.td4-addons-box {
+  padding: 14px 0 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.td4-addons-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111111;
+  margin-bottom: 10px;
+}
+
+.td4-addon-row {
+  margin-bottom: 8px;
+}
+
+.td4-addon-row label {
+  font-size: 13.5px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.td4-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 6px;
+  font-size: 15px;
+  color: #374151;
+}
+
+.td4-total-row strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.td4-btn-enquiry {
+  width: 100%;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1.5px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.td4-btn-enquiry:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* Card 2: Why booking card */
+.td4-why-card {
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 10px 28px rgba(17, 24, 39, 0.05);
+}
+
+.td4-why-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111111;
+  margin-bottom: 18px;
+}
+
+.td4-why-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.td4-why-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14.5px;
+  color: #374151;
+}
+
+.td4-why-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.td4-rel-thumb {
+  height: 205px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.td4-rel-thumb img {
+  transition: transform 0.35s ease;
+}
+
+.td4-rel-thumb:hover img {
+  transform: scale(1.05);
+}
+
+/* ── Itinerary Count Badge ── */
+.td4-itin-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(253, 70, 33, 0.08);
+  color: #fd4621;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── Gallery Lightbox Swiper ── */
+.td4-lb-swiper {
+  width: 100%;
+  max-width: 960px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.td4-lb-slide {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.td4-lb-nav {
+  z-index: 5;
+}
+
+/* ── Customer Reviews (Exact Togo Theme + Interactive Controls) ── */
+.td4-rev-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.td4-rev-sort-label {
+  font-size: 13.5px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.td4-rev-sort-select {
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #111111;
+  background: #ffffff;
+  cursor: pointer;
+  outline: none;
+}
+
+.td4-rev-sort-select:focus {
+  border-color: #fd4621;
+}
+
+.td4-rev-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.td4-rev-toast-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.td4-rev-empty {
+  padding: 24px;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+  text-align: center;
+}
+
+.td4-rev-avatar-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.td4-rev-avatar-initials {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(253, 70, 33, 0.12);
+  color: #fd4621;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.td4-rev-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.td4-rev-score-num {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111111;
+}
+
+.td4-rev-item-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #111111;
+  margin-bottom: 6px;
+}
+
+.td4-rev-sub-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.td4-rev-sub-scores span {
+  font-size: 12px;
+  color: #4b5563;
+  background: #f3f4f6;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.td4-rev-helpful-btn {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.td4-rev-helpful-btn:hover,
+.td4-rev-helpful-btn.marked {
+  border-color: #fd4621;
+  color: #fd4621;
+  background: rgba(253, 70, 33, 0.06);
+}
+
+.td4-rev-load-more {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 11px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.td4-rev-load-more:hover:not(:disabled) {
+  border-color: #111111;
+  background: #f9fafb;
+}
+
+/* ── Leave a Review Modal (Portaled to body) ── */
+.td4-rev-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.td4-rev-modal-card {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.td4-rev-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.td4-rev-modal-header h4 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.td4-rev-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.td4-rev-modal-close:hover {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.td4-rev-modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.td4-rev-overall-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(253, 70, 33, 0.08);
+  border: 1px solid rgba(253, 70, 33, 0.2);
+  font-size: 14px;
+  color: #111111;
+}
+
+.td4-rev-overall-pill strong {
+  color: #fd4621;
+  font-size: 16px;
+}
+
+.td4-rev-rate-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.td4-rev-rate-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #111111;
+}
+
+.td4-rev-stars-input {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.td4-rev-stars-input button {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 20px;
+  line-height: 1;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.td4-rev-stars-input button.active,
+.td4-rev-stars-input button:hover {
+  color: #fd4621;
+  transform: scale(1.1);
+}
+
+.td4-rev-field-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #111111;
+  margin-bottom: 6px;
+}
+
+.td4-rev-input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #111111;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.td4-rev-input:focus {
+  border-color: #fd4621;
+}
+
+.td4-rev-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.td4-rev-cancel-btn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.td4-rev-submit-btn {
+  border: none;
+  background: #fd4621;
+  color: #ffffff;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.td4-rev-submit-btn:hover:not(:disabled) {
+  background: #e53a17;
+}
+
+.td4-rev-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ── Package Options (Hotel Tier Comparison Cards) ── */
+.td4-opt-card {
+  height: 100%;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 18px;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.td4-opt-card:hover {
+  border-color: rgba(253, 70, 33, 0.5);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+  transform: translateY(-2px);
+}
+
+.td4-opt-card.selected {
+  border-color: #fd4621;
+  background: linear-gradient(180deg, rgba(253, 70, 33, 0.04) 0%, #ffffff 42%);
+  box-shadow: 0 12px 28px rgba(253, 70, 33, 0.12);
+}
+
+.td4-opt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.td4-opt-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.td4-opt-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(253, 70, 33, 0.12);
+  color: #fd4621;
+}
+
+.td4-opt-check {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fd4621;
+  white-space: nowrap;
+}
+
+.td4-opt-stays {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.td4-opt-stay-row {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.td4-opt-stay-area {
+  color: #111827;
+}
+
+.td4-opt-stay-hotel {
+  color: #4b5563;
+}
+
+.td4-opt-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.td4-opt-price {
+  font-size: 20px;
+  font-weight: 800;
+  color: #111111;
+}
+
+.td4-opt-card.selected .td4-opt-price {
+  color: #fd4621;
+}
+
+.td4-opt-per {
+  font-size: 13px;
+  color: #6b7280;
+  margin-left: 3px;
+}
+
+.td4-opt-min {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  background: #f3f4f6;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.td4-selected-opt-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(253, 70, 33, 0.1);
+  color: #fd4621;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.td4-flyer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #fd4621;
+  color: #fd4621;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.td4-flyer-btn:hover {
+  background: #fd4621;
+  color: #ffffff;
+}
+
+/* ── Itinerary Bullet Activities ── */
+.td4-itin-bullets {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #374151;
+  font-size: 14px;
+}
+
+.td4-itin-bullets li::marker {
+  color: #fd4621;
 }

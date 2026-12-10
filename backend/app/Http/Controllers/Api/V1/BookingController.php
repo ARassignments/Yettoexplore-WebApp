@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingPassenger;
-use App\Models\Coupon;
 use App\Models\Tour;
 use App\Models\TourBatch;
 use Illuminate\Http\JsonResponse;
@@ -13,164 +12,146 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
     /**
-     * Validate Promo Coupon Code.
-     */
-    public function validateCoupon(Request $request): JsonResponse
-    {
-        $validator = Validator::make($request->all(), [
-            'code' => 'required|string',
-            'subtotal' => 'required|numeric|min:0',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Please provide a valid coupon code and subtotal.',
-            ], 422);
-        }
-
-        $code = strtoupper(trim($request->input('code')));
-        $subtotal = (float) $request->input('subtotal');
-
-        $coupon = Coupon::where('code', $code)->where('is_active', true)->first();
-
-        if (!$coupon) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid or expired coupon code.'
-            ], 404);
-        }
-
-        if (!$coupon->isValidForAmount($subtotal)) {
-            $msg = 'Coupon conditions not met.';
-            if ($coupon->min_spend > $subtotal) {
-                $msg = 'Minimum spend of PKR ' . number_format($coupon->min_spend) . ' required for this coupon.';
-            }
-            return response()->json([
-                'success' => false,
-                'message' => $msg
-            ], 422);
-        }
-
-        $discount = $coupon->calculateDiscount($subtotal);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Coupon applied successfully!',
-            'coupon' => [
-                'code' => $coupon->code,
-                'discount_type' => $coupon->discount_type,
-                'discount_value' => $coupon->discount_value,
-                'discount_amount' => $discount,
-            ]
-        ]);
-    }
-
-    /**
-     * Create a new booking with passengers.
+     * Create a new booking with passengers (Authenticated user required; row-level seat lock).
      */
     public function store(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
+        $user = $request->user();
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Authentication is required to create a booking.',
+            ], 401);
+        }
+
+        // Normalize payment_method & passenger gender casing before validation
+        $payload = $request->all();
+        if (isset($payload['payment_method']) && strtolower($payload['payment_method']) === 'card') {
+            $payload['payment_method'] = 'credit_card';
+        }
+        if (!empty($payload['passengers']) && is_array($payload['passengers'])) {
+            foreach ($payload['passengers'] as $idx => $p) {
+                if (!empty($p['gender']) && is_string($p['gender'])) {
+                    $payload['passengers'][$idx]['gender'] = ucfirst(strtolower(trim($p['gender'])));
+                }
+            }
+        }
+
+        $validator = Validator::make($payload, [
             'tour_id' => 'required|exists:tours,id',
-            'batch_id' => 'nullable|exists:tour_batches,id',
+            'batch_id' => 'nullable|integer',
+            'selected_option_name' => 'nullable|string|max:120',
             'travel_date' => 'required|date',
             'adults_count' => 'required|integer|min:1',
             'children_count' => 'nullable|integer|min:0',
+            'infants_count' => 'nullable|integer|min:0',
             'payment_method' => 'nullable|string|in:credit_card,easypaisa,jazzcash,bank_transfer,cash',
             'special_requests' => 'nullable|string|max:1000',
-            'coupon_code' => 'nullable|string',
             'passengers' => 'required|array|min:1',
             'passengers.*.full_name' => 'required|string|max:255',
             'passengers.*.cnic_passport' => 'nullable|string|max:50',
             'passengers.*.gender' => 'nullable|string|in:Male,Female,Other',
+            'passengers.*.age' => 'nullable|integer|min:0|max:120',
             'passengers.*.is_lead' => 'nullable|boolean',
-            'passengers.*.phone' => 'nullable|string|max:20',
+            'passengers.*.phone' => 'nullable|string|max:30',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error',
-                'errors' => $validator->errors()
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
             ], 422);
         }
 
-        $user = $request->user();
-        $userId = $user ? $user->id : ($request->input('user_id') ?: (\App\Models\User::where('role', 'customer')->first()->id ?? 1));
-        $userPhone = $user ? $user->phone : '+92 300 1234567';
-
-        $tour = Tour::with('agency')->findOrFail($request->input('tour_id'));
-        $batch = null;
-
-        if ($request->filled('batch_id')) {
-            $batch = TourBatch::find($request->input('batch_id'));
-        }
-
-        $adultsCount = (int) $request->input('adults_count', 1);
-        $childrenCount = (int) $request->input('children_count', 0);
+        $tour = Tour::withoutGlobalScopes()->with('agency')->findOrFail($payload['tour_id']);
+        $adultsCount = (int) ($payload['adults_count'] ?? 1);
+        $childrenCount = (int) ($payload['children_count'] ?? 0);
+        $infantsCount = (int) ($payload['infants_count'] ?? 0);
+        $totalTravelers = $adultsCount + $childrenCount + $infantsCount;
         $totalSeatsRequested = $adultsCount + $childrenCount;
 
-        // Check seat availability if batch is selected
-        if ($batch && $batch->available_seats < $totalSeatsRequested) {
+        $tourMaxGroup = (int) ($tour->group_size_max ?: 20);
+        if ($totalTravelers > $tourMaxGroup) {
             return response()->json([
                 'success' => false,
-                'message' => 'Only ' . $batch->available_seats . ' seat(s) available for the selected batch date.'
+                'message' => "Maximum {$tourMaxGroup} travelers allowed for '{$tour->title}' (requested {$totalTravelers}).",
+                'errors' => [
+                    'adults_count' => ["Total travelers cannot exceed this tour's maximum capacity of {$tourMaxGroup}."],
+                ],
             ], 422);
         }
-
-        // Pricing calculation
-        $unitPrice = $batch && $batch->price_override ? $batch->price_override : ($tour->discount_price ?: $tour->base_price);
-        $subtotal = ($adultsCount * $unitPrice) + ($childrenCount * ($unitPrice * 0.75));
-
-        // Coupon discount
-        $discountAmount = 0;
-        $couponCode = null;
-        if ($request->filled('coupon_code')) {
-            $coupon = Coupon::where('code', strtoupper(trim($request->input('coupon_code'))))->where('is_active', true)->first();
-            if ($coupon && $coupon->isValidForAmount($subtotal)) {
-                $discountAmount = $coupon->calculateDiscount($subtotal);
-                $couponCode = $coupon->code;
-                $coupon->increment('used_count');
-            }
-        }
-
-        $taxAmount = 0; // Tax free / included
-        $totalAmount = max(0, ($subtotal - $discountAmount) + $taxAmount);
 
         try {
             $booking = DB::transaction(function () use (
-                $userId, $userPhone, $tour, $batch, $request, $adultsCount, $childrenCount,
-                $subtotal, $discountAmount, $taxAmount, $totalAmount, $couponCode, $totalSeatsRequested
+                $user, $tour, $payload, $adultsCount, $childrenCount, $totalSeatsRequested, $totalTravelers
             ) {
+                $batch = null;
+                if (!empty($payload['batch_id'])) {
+                    $batch = TourBatch::where('id', $payload['batch_id'])
+                        ->where('tour_id', $tour->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($batch && $batch->available_seats < $totalTravelers) {
+                        throw ValidationException::withMessages([
+                            'batch_id' => ['Only ' . $batch->available_seats . ' seat(s) available for the selected departure batch.'],
+                        ]);
+                    }
+                }
+
+                // Resolve selected Package Option (Hotel Tier) server-side so price cannot be tampered
+                $selectedOptionData = null;
+                $optionPrice = null;
+                if (!empty($payload['selected_option_name']) && is_array($tour->package_options)) {
+                    foreach ($tour->package_options as $opt) {
+                        if (strcasecmp(trim((string) ($opt['name'] ?? '')), trim((string) $payload['selected_option_name'])) === 0) {
+                            $selectedOptionData = $opt;
+                            $optionPrice = isset($opt['price_per_pax']) ? (float) $opt['price_per_pax'] : null;
+                            break;
+                        }
+                    }
+                }
+
+                $unitPrice = $optionPrice !== null
+                    ? $optionPrice
+                    : (($batch && $batch->price_override)
+                        ? $batch->price_override
+                        : ($tour->discount_price ?: $tour->base_price));
+                $subtotal = ($adultsCount * $unitPrice) + ($childrenCount * ($unitPrice * 0.75));
+
+                $discountAmount = 0;
+                $taxAmount = 0;
+                $totalAmount = max(0, ($subtotal - $discountAmount) + $taxAmount);
+
                 $booking = Booking::create([
                     'booking_number' => 'YTE-' . strtoupper(Str::random(6)),
-                    'user_id' => $userId,
+                    'user_id' => $user->id,
                     'agency_id' => $tour->agency_id,
                     'tour_id' => $tour->id,
-                    'batch_id' => $batch ? $batch->id : null,
-                    'travel_date' => $request->input('travel_date'),
+                    'batch_id' => $batch?->id,
+                    'selected_option' => $selectedOptionData,
+                    'travel_date' => $payload['travel_date'],
                     'adults_count' => $adultsCount,
                     'children_count' => $childrenCount,
                     'subtotal' => $subtotal,
                     'discount_amount' => $discountAmount,
                     'tax_amount' => $taxAmount,
                     'total_amount' => $totalAmount,
-                    'coupon_code' => $couponCode,
+                    'coupon_code' => null,
                     'status' => 'confirmed',
                     'payment_status' => 'paid',
-                    'payment_method' => $request->input('payment_method', 'credit_card'),
-                    'special_requests' => $request->input('special_requests'),
+                    'payment_method' => $payload['payment_method'] ?? 'credit_card',
+                    'special_requests' => $payload['special_requests'] ?? null,
                     'qr_code_token' => 'YTE_PASS_' . strtoupper(Str::random(12)),
                 ]);
 
-                // Create passenger records
-                $passengersData = $request->input('passengers', []);
-                foreach ($passengersData as $index => $p) {
+                foreach ($payload['passengers'] as $index => $p) {
                     BookingPassenger::create([
                         'booking_id' => $booking->id,
                         'full_name' => $p['full_name'],
@@ -178,13 +159,13 @@ class BookingController extends Controller
                         'gender' => $p['gender'] ?? 'Male',
                         'age' => $p['age'] ?? 25,
                         'is_lead' => $p['is_lead'] ?? ($index === 0),
-                        'phone' => $p['phone'] ?? $userPhone,
+                        'phone' => $p['phone'] ?? ($user->phone ?: '+92 300 0000000'),
                     ]);
                 }
 
-                // Decrement batch available seats
                 if ($batch) {
                     $batch->decrement('available_seats', $totalSeatsRequested);
+                    $batch->refresh();
                     if ($batch->available_seats <= 0) {
                         $batch->update(['status' => 'sold_out']);
                     } elseif ($batch->available_seats <= 4) {
@@ -195,21 +176,28 @@ class BookingController extends Controller
                 return $booking;
             });
 
-            $loadedBooking = $booking->load(['tour.destination', 'tour.agency', 'passengers', 'batch', 'user:id,name,email,phone']);
+            $loadedBooking = Booking::withoutGlobalScopes()
+                ->with(['tour.destination', 'tour.agency', 'passengers', 'batch', 'user:id,name,email,phone'])
+                ->findOrFail($booking->id);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Booking successfully confirmed! Your Digital Boarding Pass is ready.',
                 'data' => [
                     'booking' => $loadedBooking,
-                    'client_secret' => 'pi_mock_stripe_' . Str::random(24),
                 ],
                 'booking' => $loadedBooking,
             ], 201);
-        } catch (\Exception $e) {
+        } catch (ValidationException $ve) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to complete booking: ' . $e->getMessage()
+                'message' => collect($ve->errors())->flatten()->first(),
+                'errors' => $ve->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to complete booking.',
             ], 500);
         }
     }
@@ -221,7 +209,8 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
-        $bookings = Booking::with(['tour.destination', 'tour.agency', 'passengers', 'batch'])
+        $bookings = Booking::withoutGlobalScopes()
+            ->with(['tour.destination', 'tour.agency', 'agency:id,name,email,phone', 'passengers', 'batch'])
             ->where('user_id', $user->id)
             ->latest()
             ->get();
@@ -240,7 +229,8 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
-        $query = Booking::with(['tour.destination', 'tour.agency', 'passengers', 'batch', 'user:id,name,email,phone']);
+        $query = Booking::withoutGlobalScopes()
+            ->with(['tour.destination', 'tour.agency', 'agency:id,name,email,phone', 'passengers', 'batch', 'user:id,name,email,phone']);
 
         if (is_numeric($idOrNumber)) {
             $booking = $query->find($idOrNumber);
@@ -251,15 +241,18 @@ class BookingController extends Controller
         if (!$booking) {
             return response()->json([
                 'success' => false,
-                'message' => 'Booking not found.'
+                'message' => 'Booking not found.',
             ], 404);
         }
 
-        // Authorization check (must be booking owner, agency staff, or super admin)
-        if ($booking->user_id !== $user->id && $booking->agency_id !== $user->agency_id && !$user->isSuperAdmin()) {
+        if (
+            $booking->user_id !== $user->id &&
+            (!$user->agency_id || $booking->agency_id !== $user->agency_id) &&
+            !$user->isSuperAdmin()
+        ) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized access to this booking.'
+                'message' => 'Unauthorized access to this booking.',
             ], 403);
         }
 
@@ -275,9 +268,11 @@ class BookingController extends Controller
     public function cancel(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
-        $booking = Booking::with('batch')->findOrFail($id);
+        $booking = Booking::withoutGlobalScopes()->with('batch')->findOrFail($id);
 
-        if ($booking->user_id !== $user->id && !$user->isSuperAdmin()) {
+        $canAgencyCancel = $user->isAgencyOwner() && $user->agency_id && $booking->agency_id === $user->agency_id;
+
+        if ($booking->user_id !== $user->id && !$canAgencyCancel && !$user->isSuperAdmin()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized action'], 403);
         }
 
@@ -285,23 +280,28 @@ class BookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Booking is already cancelled.'], 400);
         }
 
-        $booking->status = 'cancelled';
-        $booking->payment_status = 'refunded';
-        $booking->save();
+        DB::transaction(function () use ($booking) {
+            $booking->status = 'cancelled';
+            $booking->payment_status = 'refunded';
+            $booking->save();
 
-        // Restore seats
-        if ($booking->batch) {
-            $seatsToRestore = $booking->adults_count + $booking->children_count;
-            $booking->batch->increment('available_seats', $seatsToRestore);
-            if ($booking->batch->available_seats > 4) {
-                $booking->batch->update(['status' => 'open']);
+            if ($booking->batch_id) {
+                $batch = TourBatch::where('id', $booking->batch_id)->lockForUpdate()->first();
+                if ($batch) {
+                    $seatsToRestore = $booking->adults_count + $booking->children_count;
+                    $batch->increment('available_seats', $seatsToRestore);
+                    $batch->refresh();
+                    if ($batch->available_seats > 4) {
+                        $batch->update(['status' => 'open']);
+                    }
+                }
             }
-        }
+        });
 
         return response()->json([
             'success' => true,
-            'message' => 'Booking # ' . $booking->booking_number . ' has been cancelled.',
-            'data' => $booking,
+            'message' => 'Booking #' . $booking->booking_number . ' has been cancelled.',
+            'data' => $booking->fresh(['tour', 'passengers', 'batch']),
         ]);
     }
 }

@@ -28,8 +28,6 @@ class Agency extends Model
         'total_reviews',
         'is_verified',
         'commission_rate',
-        'subscription_tier',
-        'subscription_plan_id',
         'trial_status',
         'trial_ends_at',
         'is_permanently_free',
@@ -51,19 +49,14 @@ class Agency extends Model
         ];
     }
 
-    public function subscriptionPlan(): BelongsTo
-    {
-        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
-    }
-
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    public function staff(): HasMany
+    public function owners(): HasMany
     {
-        return $this->hasMany(User::class)->whereNotIn('role', ['customer']);
+        return $this->hasMany(User::class)->where('role', 'agency_owner');
     }
 
     public function tours(): HasMany
@@ -74,41 +67,6 @@ class Agency extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
-    }
-
-    public function coupons(): HasMany
-    {
-        return $this->hasMany(Coupon::class);
-    }
-
-    public function staffModuleAccess(): HasMany
-    {
-        return $this->hasMany(StaffModuleAccess::class);
-    }
-
-    public function hotels(): HasMany
-    {
-        return $this->hasMany(Hotel::class);
-    }
-
-    public function flights(): HasMany
-    {
-        return $this->hasMany(Flight::class);
-    }
-
-    public function vehicles(): HasMany
-    {
-        return $this->hasMany(Vehicle::class);
-    }
-
-    public function drivers(): HasMany
-    {
-        return $this->hasMany(Driver::class);
-    }
-
-    public function corporateAccounts(): HasMany
-    {
-        return $this->hasMany(CorporateAccount::class);
     }
 
     public function invoices(): HasMany

@@ -61,3 +61,113 @@ a[ng-reflect-router-link],
 a[routerlink] {
   cursor: pointer;
 }
+
+#has-smooth,
+#has-smooth-wrap,
+main.user-main {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+
+/* ── Live System Maintenance Banner & Lock Overlay ── */
+.yte-maint-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1090;
+  background: linear-gradient(90deg, #9a3412 0%, #c2410c 100%);
+  color: #ffffff;
+  padding: 9px 18px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-align: center;
+}
+
+.yte-maint-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.25);
+}
+
+.yte-maint-eta {
+  opacity: 0.9;
+  font-size: 12px;
+}
+
+.yte-maint-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.yte-maint-modal {
+  max-width: 500px;
+  width: 100%;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.yte-maint-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.yte-maint-modal h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 10px;
+}
+
+.yte-maint-modal p {
+  font-size: 14.5px;
+  color: #475569;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.yte-maint-window {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #334155;
+  margin-bottom: 18px;
+}
+
+.yte-maint-foot {
+  margin-top: 8px;
+}
+
+.yte-maint-admin-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: underline;
+}
+
+.yte-maint-admin-link:hover {
+  color: #ea580c;
+}

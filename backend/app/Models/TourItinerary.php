@@ -11,6 +11,7 @@ class TourItinerary extends Model
     use HasFactory;
 
     protected $fillable = [
+        'agency_id',
         'tour_id',
         'day_number',
         'title',
@@ -26,6 +27,22 @@ class TourItinerary extends Model
             'day_number' => 'integer',
             'activities' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (TourItinerary $model) {
+            if (!$model->agency_id && $model->tour_id) {
+                $model->agency_id = Tour::withoutGlobalScopes()
+                    ->where('id', $model->tour_id)
+                    ->value('agency_id');
+            }
+        });
+    }
+
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(Agency::class);
     }
 
     public function tour(): BelongsTo

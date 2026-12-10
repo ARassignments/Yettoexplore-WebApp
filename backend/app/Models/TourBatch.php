@@ -12,6 +12,7 @@ class TourBatch extends Model
     use HasFactory;
 
     protected $fillable = [
+        'agency_id',
         'tour_id',
         'start_date',
         'end_date',
@@ -31,6 +32,22 @@ class TourBatch extends Model
             'available_seats' => 'integer',
             'price_override' => 'decimal:2',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (TourBatch $model) {
+            if (!$model->agency_id && $model->tour_id) {
+                $model->agency_id = Tour::withoutGlobalScopes()
+                    ->where('id', $model->tour_id)
+                    ->value('agency_id');
+            }
+        });
+    }
+
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(Agency::class);
     }
 
     public function tour(): BelongsTo

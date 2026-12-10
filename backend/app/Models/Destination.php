@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Destination extends Model
@@ -13,6 +14,7 @@ class Destination extends Model
     protected $fillable = [
         'name',
         'slug',
+        'country_id',
         'country',
         'city',
         'image',
@@ -27,6 +29,11 @@ class Destination extends Model
         return [
             'is_featured' => 'boolean',
         ];
+    }
+
+    public function countryModel(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'country_id');
     }
 
     public function tours(): HasMany
