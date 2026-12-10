@@ -45,8 +45,10 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME_BACKEND }}
           password: ${{ secrets.FTP_PASSWORD_BACKEND }}
-          port: ${{ secrets.FTP_PORT }}
+          port: ${{ secrets.FTP_PORT || 21 }}
           protocol: ftp
+          security: loose
+          timeout: 60000
           local-dir: ./backend/
           server-dir: ./
           dangerous-clean-slate: false
@@ -105,8 +107,10 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME_WEB }}
           password: ${{ secrets.FTP_PASSWORD_WEB }}
-          port: ${{ secrets.FTP_PORT }}
+          port: ${{ secrets.FTP_PORT || 21 }}
           protocol: ftp
+          security: loose
+          timeout: 60000
           local-dir: ./web/dist/yettoexplore/browser/
           server-dir: ./
           dangerous-clean-slate: false
