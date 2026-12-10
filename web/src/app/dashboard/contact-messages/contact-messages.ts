@@ -9,30 +9,154 @@ import { TablePaginationComponent } from '../shared/table-pagination/table-pagin
   selector: 'app-dashboard-contact-messages',
   standalone: true,
   imports: [CommonModule, FormsModule, TablePaginationComponent],
+  styles: [`
+    .search-input input {
+      padding-left: 32px;
+      min-width: 240px;
+    }
+
+    /* ── Tickets-Style Centered Modal ── */
+    .tkt-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1080;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: tktFade 0.2s ease-out both;
+    }
+
+    .tkt-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      background: #f7f8fa;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+      animation: tktSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .tkt-modal-head {
+      background: #ffffff;
+      padding: 16px 22px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .tkt-modal-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(254, 159, 67, 0.14);
+      color: #fe9f43;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tkt-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #4b5563;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+
+    .tkt-close-btn:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .tkt-modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+    }
+
+    .tkt-sub-panel {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .tkt-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+
+    .tkt-input {
+      border-color: #e2e8f0;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .tkt-input:focus {
+      border-color: #fe9f43;
+      box-shadow: 0 0 0 3px rgba(254, 159, 67, 0.15);
+    }
+
+    .tkt-modal-foot {
+      padding: 14px 22px;
+      border-top: 1px solid #e5e7eb;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    @keyframes tktFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes tktSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  `],
   template: `
+    <!-- ── DreamsPOS Page Header ── -->
     <div class="page-header">
       <div class="add-item d-flex">
         <div class="page-title">
-          <h4>Contact Messages</h4>
+          <h4 class="fw-bold">
+            Contact Messages
+            <span *ngIf="newCount() > 0" class="badge bg-danger fs-11 ms-2 align-middle">{{ newCount() }} New</span>
+          </h4>
           <h6>View and respond to customer enquiries submitted via Contact Us</h6>
         </div>
       </div>
-      <div class="page-btn d-flex gap-2 align-items-center">
-        <span *ngIf="newCount() > 0" class="badge bg-danger px-3 py-2 fs-12">
-          {{ newCount() }} New
-        </span>
-        <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1" (click)="loadMessages()">
-          <i class="ti ti-refresh"></i> Refresh
-        </button>
-      </div>
+      <ul class="table-top-head">
+        <li>
+          <a href="javascript:void(0);" (click)="loadMessages()" title="Refresh">
+            <i class="ti ti-refresh"></i>
+          </a>
+        </li>
+      </ul>
     </div>
 
-    <div *ngIf="toastMessage()" class="alert alert-success alert-dismissible fade show py-2 px-3 mb-3">
-      {{ toastMessage() }}
-      <button type="button" class="btn-close" (click)="toastMessage.set('')"></button>
-    </div>
-
-    <div class="card table-list-card">
+    <!-- ── Standard DreamsPOS Contact Messages Table Card ── -->
+    <div class="card">
       <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
         <div class="search-set">
           <div class="search-input">
@@ -45,23 +169,28 @@ import { TablePaginationComponent } from '../shared/table-pagination/table-pagin
           </div>
         </div>
 
-        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-2 gap-2">
-          <select class="form-select form-select-sm" style="width: auto;" [ngModel]="statusFilter()" (ngModelChange)="onStatusFilterChange($event)">
-            <option value="all">All Statuses</option>
-            <option value="new">New</option>
-            <option value="read">Read</option>
-            <option value="replied">Replied</option>
-            <option value="archived">Archived</option>
-          </select>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+              {{ statusFilter() === 'all' ? 'Status' : (statusFilter() | titlecase) }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end p-2">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="onStatusFilterChange('all')">All Status</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="onStatusFilterChange('new')">New</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="onStatusFilterChange('read')">Read</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="onStatusFilterChange('replied')">Replied</a></li>
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="onStatusFilterChange('archived')">Archived</a></li>
+            </ul>
+          </div>
         </div>
       </div>
 
       <div class="card-body p-0">
         <div class="table-responsive">
-          <table class="table datatable mb-0">
+          <table class="table mb-0">
             <thead class="thead-light">
               <tr>
-                <th style="width: 56px;">#</th>
+                <th style="width: 52px;">#</th>
                 <th>Sender</th>
                 <th>Country</th>
                 <th>Subject &amp; Message</th>
@@ -75,50 +204,53 @@ import { TablePaginationComponent } from '../shared/table-pagination/table-pagin
                 <td colspan="7" class="text-center py-4 text-muted">Loading contact messages...</td>
               </tr>
               <tr *ngIf="!loading() && pagedMessages().length === 0">
-                <td colspan="7" class="text-center py-4 text-muted">No contact messages found.</td>
+                <td colspan="7" class="text-center py-5 text-muted">
+                  <i class="ti ti-mail-off fs-32 d-block mb-2"></i>
+                  No contact messages found.
+                </td>
               </tr>
               <tr *ngFor="let msg of pagedMessages(); let i = index" [class.table-light]="msg.status === 'new'">
                 <td class="text-muted fw-medium">{{ rowStartIndex() + i + 1 }}</td>
                 <td>
-                  <div class="fw-semibold text-dark">
+                  <span class="fw-semibold text-gray-9 d-block">
                     {{ msg.title ? msg.title + ' ' : '' }}{{ msg.first_name }} {{ msg.last_name }}
-                  </div>
-                  <div class="fs-12 text-muted">{{ msg.email }}</div>
-                  <div class="fs-11 text-muted" *ngIf="msg.phone">{{ msg.phone }}</div>
+                  </span>
+                  <span class="fs-12 text-muted d-block">{{ msg.email }}</span>
+                  <span class="fs-11 text-muted" *ngIf="msg.phone">{{ msg.phone }}</span>
                 </td>
                 <td class="text-dark fs-13">{{ msg.country || '—' }}</td>
-                <td style="max-width: 320px;">
-                  <div class="fw-semibold text-dark fs-13">{{ msg.subject || 'General Enquiry' }}</div>
-                  <div class="text-muted fs-12 text-wrap">
-                    {{ msg.message.length > 110 ? (msg.message.slice(0, 110) + '...') : msg.message }}
-                  </div>
+                <td style="max-width: 300px;">
+                  <span class="fw-semibold text-dark fs-13 d-block">{{ msg.subject || 'General Enquiry' }}</span>
+                  <span class="text-muted fs-12 text-wrap">
+                    {{ msg.message.length > 100 ? (msg.message.slice(0, 100) + '...') : msg.message }}
+                  </span>
                 </td>
                 <td>
-                  <span class="badge"
+                  <span class="badge fw-medium fs-10"
                         [ngClass]="{
                           'bg-danger': msg.status === 'new',
-                          'bg-info text-dark': msg.status === 'read',
+                          'bg-info': msg.status === 'read',
                           'bg-success': msg.status === 'replied',
                           'bg-secondary': msg.status === 'archived'
                         }">
-                    {{ msg.status | titlecase }}
+                    <i class="ti ti-point-filled me-1"></i>{{ msg.status | titlecase }}
                   </span>
                 </td>
-                <td class="text-muted fs-13">{{ msg.created_at | date:'MMM d, y, h:mm a' }}</td>
-                <td class="text-end">
-                  <div class="d-inline-flex gap-1">
-                    <button type="button" class="btn btn-sm btn-outline-primary" title="View / Manage" (click)="openDetail(msg)">
-                      <i class="ti ti-eye"></i>
-                    </button>
-                    <a class="btn btn-sm btn-outline-success"
-                       title="Reply via Email"
-                       [href]="'mailto:' + msg.email + '?subject=Re: ' + (msg.subject || 'YettoExplore Enquiry')"
-                       (click)="markReplied(msg)">
-                      <i class="ti ti-mail-forward"></i>
+                <td class="text-muted fs-12">{{ msg.created_at | date:'dd MMM yyyy, h:mm a' }}</td>
+                <td class="action-table-data">
+                  <div class="edit-delete-action justify-content-end">
+                    <a class="me-2 p-2" href="javascript:void(0);" (click)="openDetail(msg)" title="View / Manage">
+                      <i class="ti ti-eye fs-16"></i>
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" (click)="deleteMessage(msg)">
-                      <i class="ti ti-trash"></i>
-                    </button>
+                    <a class="me-2 p-2 text-success"
+                       [href]="'mailto:' + msg.email + '?subject=Re: ' + (msg.subject || 'YettoExplore Enquiry')"
+                       (click)="markReplied(msg)"
+                       title="Reply via Email">
+                      <i class="ti ti-mail-forward fs-16"></i>
+                    </a>
+                    <a class="p-2 text-danger" href="javascript:void(0);" (click)="deleteMessage(msg)" title="Delete Message">
+                      <i class="ti ti-trash fs-16"></i>
+                    </a>
                   </div>
                 </td>
               </tr>
@@ -136,45 +268,49 @@ import { TablePaginationComponent } from '../shared/table-pagination/table-pagin
       </div>
     </div>
 
-    <!-- View & Manage Enquiry Modal -->
-    <div *ngIf="selectedMessage() as sel" class="modal fade show d-block" style="background: rgba(15,23,42,0.55);" (click)="closeDetail()">
-      <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
-        <div class="modal-content">
-          <div class="modal-header">
+    <!-- ── Tickets-Style Centered Modal: View & Manage Enquiry ── -->
+    <div *ngIf="selectedMessage() as sel" class="tkt-backdrop" (click)="closeDetail()">
+      <div class="tkt-modal" (click)="$event.stopPropagation()">
+        <div class="tkt-modal-head">
+          <div class="d-flex align-items-center gap-3">
+            <span class="tkt-modal-icon"><i class="ti ti-mail-opened fs-20"></i></span>
             <div>
-              <h5 class="modal-title mb-0">{{ sel.subject || 'Customer Enquiry' }}</h5>
+              <h5 class="fw-bold mb-0 text-dark">{{ sel.subject || 'Customer Enquiry' }}</h5>
               <small class="text-muted">Ref: ENQ-{{ sel.id }} &bull; {{ sel.created_at | date:'medium' }}</small>
             </div>
-            <button type="button" class="btn-close" (click)="closeDetail()"></button>
           </div>
-          <div class="modal-body">
-            <div class="row g-3 mb-3">
+          <button type="button" class="tkt-close-btn" (click)="closeDetail()" title="Close">
+            <i class="ti ti-x fs-18"></i>
+          </button>
+        </div>
+
+        <div class="tkt-modal-body">
+          <div class="tkt-sub-panel mb-3">
+            <div class="row g-3">
               <div class="col-md-6">
-                <div class="p-3 bg-light rounded">
-                  <div class="fs-12 text-muted">Sender</div>
-                  <div class="fw-semibold">{{ sel.title ? sel.title + ' ' : '' }}{{ sel.first_name }} {{ sel.last_name }}</div>
-                  <div class="fs-13">{{ sel.email }}</div>
-                  <div class="fs-13" *ngIf="sel.phone">{{ sel.phone }}</div>
-                </div>
+                <div class="fs-11 text-muted text-uppercase fw-semibold">Sender</div>
+                <div class="fw-semibold text-dark fs-14">{{ sel.title ? sel.title + ' ' : '' }}{{ sel.first_name }} {{ sel.last_name }}</div>
+                <div class="fs-12 text-muted">{{ sel.email }}</div>
+                <div class="fs-12 text-muted" *ngIf="sel.phone">{{ sel.phone }}</div>
               </div>
               <div class="col-md-6">
-                <div class="p-3 bg-light rounded">
-                  <div class="fs-12 text-muted">Details</div>
-                  <div class="fs-13">Country: <strong>{{ sel.country || '—' }}</strong></div>
-                  <div class="fs-13">Newsletter Opt-in: <strong>{{ sel.newsletter_opt_in ? 'Yes' : 'No' }}</strong></div>
-                </div>
+                <div class="fs-11 text-muted text-uppercase fw-semibold">Details</div>
+                <div class="fs-13 text-dark">Country: <strong>{{ sel.country || '—' }}</strong></div>
+                <div class="fs-13 text-dark">Newsletter Opt-in: <strong>{{ sel.newsletter_opt_in ? 'Yes' : 'No' }}</strong></div>
               </div>
             </div>
+          </div>
 
-            <div class="mb-3">
-              <label class="form-label fw-semibold">Customer Message</label>
-              <div class="p-3 border rounded bg-white" style="white-space: pre-wrap;">{{ sel.message }}</div>
-            </div>
+          <div class="tkt-sub-panel mb-3">
+            <label class="tkt-label">Customer Message</label>
+            <div class="fs-13 text-dark" style="white-space: pre-wrap;">{{ sel.message }}</div>
+          </div>
 
+          <div class="tkt-sub-panel">
             <div class="row g-3">
               <div class="col-md-4">
-                <label class="form-label fw-semibold">Status</label>
-                <select class="form-select" [(ngModel)]="editStatus">
+                <label class="tkt-label">Status</label>
+                <select class="form-select tkt-input" [(ngModel)]="editStatus">
                   <option value="new">New</option>
                   <option value="read">Read</option>
                   <option value="replied">Replied</option>
@@ -182,23 +318,25 @@ import { TablePaginationComponent } from '../shared/table-pagination/table-pagin
                 </select>
               </div>
               <div class="col-md-8">
-                <label class="form-label fw-semibold">Internal Admin Notes</label>
-                <textarea rows="2" class="form-control" placeholder="Add follow-up notes..." [(ngModel)]="editNotes"></textarea>
+                <label class="tkt-label">Internal Admin Notes</label>
+                <textarea rows="2" class="form-control tkt-input" placeholder="Add follow-up notes..." [(ngModel)]="editNotes"></textarea>
               </div>
             </div>
           </div>
-          <div class="modal-footer justify-content-between">
-            <a class="btn btn-outline-success"
-               [href]="'mailto:' + sel.email + '?subject=Re: ' + (sel.subject || 'YettoExplore Enquiry')"
-               (click)="editStatus = 'replied'">
-              <i class="ti ti-mail-forward me-1"></i> Reply by Email
-            </a>
-            <div class="d-flex gap-2">
-              <button type="button" class="btn btn-secondary" (click)="closeDetail()">Close</button>
-              <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveDetail()">
-                {{ saving() ? 'Saving...' : 'Save Changes' }}
-              </button>
-            </div>
+        </div>
+
+        <div class="tkt-modal-foot d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <a class="btn btn-outline-success btn-sm px-3"
+             [href]="'mailto:' + sel.email + '?subject=Re: ' + (sel.subject || 'YettoExplore Enquiry')"
+             (click)="editStatus = 'replied'">
+            <i class="ti ti-mail-forward me-1"></i>Reply by Email
+          </a>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm px-3" (click)="closeDetail()">Close</button>
+            <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" [disabled]="saving()" (click)="saveDetail()">
+              <span *ngIf="saving()" class="spinner-border spinner-border-sm me-1"></span>
+              <i *ngIf="!saving()" class="ti ti-device-floppy me-1"></i>{{ saving() ? 'Saving...' : 'Save Changes' }}
+            </button>
           </div>
         </div>
       </div>
@@ -210,7 +348,6 @@ export class DashboardContactMessagesComponent implements OnInit {
   loading = signal<boolean>(true);
   searchTerm = signal<string>('');
   statusFilter = signal<string>('all');
-  toastMessage = signal<string>('');
 
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
@@ -315,7 +452,7 @@ export class DashboardContactMessagesComponent implements OnInit {
           if (res?.success && res.data) {
             this.messages.update(list => list.map(m => (m.id === sel.id ? res.data : m)));
             this.closeDetail();
-            this.showToast('Contact message updated.');
+            this.swal.success('Contact message updated.');
           }
         },
         error: () => {
@@ -345,16 +482,12 @@ export class DashboardContactMessagesComponent implements OnInit {
       next: res => {
         if (res?.success) {
           this.messages.update(list => list.filter(m => m.id !== msg.id));
-          this.showToast('Contact message deleted.');
+          this.swal.success('Contact message deleted.');
         }
       },
       error: err => {
         this.swal.error(err?.error?.message || 'Failed to delete contact message.');
       },
     });
-  }
-
-  private showToast(msg: string): void {
-    this.swal.success(msg);
   }
 }

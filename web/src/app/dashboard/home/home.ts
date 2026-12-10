@@ -1492,7 +1492,126 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   }
 
   printCurrentInvoice(): void {
-    window.print();
+    const sheetEl = document.getElementById('invoicePrintSheet');
+    if (!sheetEl) {
+      window.print();
+      return;
+    }
+
+    const invNo = this.selectedInvoice()?.invoice_number || 'Invoice';
+    const stylesheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+      .map(link => `<link rel="stylesheet" href="${(link as HTMLLinkElement).href}">`)
+      .join('\n');
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      window.print();
+      return;
+    }
+
+    doc.open();
+    doc.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <base href="${document.baseURI}">
+  <title>Invoice ${invNo}</title>
+  ${stylesheets}
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      width: 100% !important;
+      height: auto !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    #invoicePrintSheet {
+      border: none !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      background: #ffffff !important;
+    }
+    #invoicePrintSheet .card-body {
+      padding: 6mm 4mm !important;
+    }
+    .row {
+      display: flex !important;
+      flex-wrap: wrap !important;
+    }
+    .col-md-6 { flex: 0 0 50% !important; max-width: 50% !important; }
+    .col-md-5 { flex: 0 0 41.6667% !important; max-width: 41.6667% !important; }
+    .col-md-7 { flex: 0 0 58.3333% !important; max-width: 58.3333% !important; }
+    .col-md-2 { flex: 0 0 16.6667% !important; max-width: 16.6667% !important; }
+    .text-md-end { text-align: right !important; }
+    .ms-auto { margin-left: auto !important; }
+    .table-responsive { overflow: visible !important; }
+  </style>
+</head>
+<body>
+  ${sheetEl.outerHTML}
+</body>
+</html>`);
+    doc.close();
+
+    const triggerPrint = () => {
+      const win = iframe.contentWindow;
+      if (!win) return;
+      win.focus();
+      win.print();
+      setTimeout(() => {
+        if (iframe.parentNode) {
+          iframe.parentNode.removeChild(iframe);
+        }
+      }, 1000);
+    };
+
+    const images = Array.from(doc.images || []);
+    if (images.length === 0) {
+      setTimeout(triggerPrint, 250);
+    } else {
+      let loaded = 0;
+      let printed = false;
+      const done = () => {
+        loaded++;
+        if (!printed && loaded >= images.length) {
+          printed = true;
+          setTimeout(triggerPrint, 200);
+        }
+      };
+      images.forEach(img => {
+        if (img.complete) {
+          done();
+        } else {
+          img.onload = done;
+          img.onerror = done;
+        }
+      });
+      setTimeout(() => {
+        if (!printed) {
+          printed = true;
+          triggerPrint();
+        }
+      }, 1500);
+    }
   }
 
   get filteredUsers(): any[] {
