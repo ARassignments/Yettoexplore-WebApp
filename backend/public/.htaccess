@@ -2,11 +2,11 @@
     # -------------------------------------------------------------
     # Cross-Origin Resource Sharing (CORS) for API & Static Assets
     # -------------------------------------------------------------
-    Header set Access-Control-Allow-Origin "*"
-    Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH"
-    Header set Access-Control-Allow-Headers "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-XSRF-TOKEN, X-Client-Version, Range"
-    Header set Access-Control-Expose-Headers "Content-Length, Content-Range"
-    Header set Access-Control-Max-Age "86400"
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+    Header always set Access-Control-Allow-Headers "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-XSRF-TOKEN, X-Client-Version, X-YTE-Client, Range"
+    Header always set Access-Control-Expose-Headers "Content-Length, Content-Range"
+    Header always set Access-Control-Max-Age "86400"
 
     # Specific static file match to guarantee CORS on all images, uploads, fonts, downloads
     <FilesMatch "\.(ttf|ttc|otf|eot|woff|woff2|font.css|css|js|png|jpe?g|gif|svg|ico|webp|mp4|webm|pdf|apk)$">
