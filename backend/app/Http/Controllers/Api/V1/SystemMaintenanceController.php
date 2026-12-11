@@ -84,7 +84,9 @@ class SystemMaintenanceController extends Controller
     }
 
     /**
-     * Super Admin ONLY: Run pending database migrations safely (ideal for cPanel deployments).
+     * Super Admin ONLY: Run pending database migrations safely (cPanel & shared hosting safe).
+     * Uses Laravel's Migrator directly instead of Artisan::call('migrate') to avoid Termwind's
+     * DOMDocument (ext-dom) dependency when php-xml is disabled on shared hosting.
      */
     public function runMigrations(): JsonResponse
     {
@@ -93,25 +95,35 @@ class SystemMaintenanceController extends Controller
                 @set_time_limit(120);
             }
 
-            $exitCode = Artisan::call('migrate', ['--force' => true]);
-            $output = trim(Artisan::output());
+            /** @var \Illuminate\Database\Migrations\Migrator $migrator */
+            $migrator = app('migrator');
+            $repository = $migrator->getRepository();
+            if (!$repository->repositoryExists()) {
+                $repository->createRepository();
+            }
 
-            // Also clear stale application cache after schema updates
+            $ranFiles = $migrator->run([database_path('migrations')]);
+            $ranNames = array_map(fn ($path) => pathinfo($path, PATHINFO_FILENAME), $ranFiles);
+
+            // Clear application cache directly without invoking Termwind/DOMDocument
             try {
-                Artisan::call('cache:clear');
+                Cache::flush();
             } catch (Throwable) {
             }
 
             $status = $this->collectMigrationStatus();
+            $output = count($ranNames) > 0
+                ? implode("\n", array_map(fn ($n) => "DONE  {$n}", $ranNames))
+                : 'Nothing to migrate. Database is already up to date.';
 
             return response()->json([
-                'success' => $exitCode === 0,
-                'message' => $exitCode === 0
-                    ? ($output !== '' ? 'Migrations executed successfully.' : 'Nothing to migrate. Database is already up to date.')
-                    : 'Migration command finished with warnings.',
-                'output' => $output !== '' ? $output : 'Nothing to migrate.',
+                'success' => true,
+                'message' => count($ranNames) > 0
+                    ? count($ranNames) . ' pending migration(s) executed successfully.'
+                    : 'Nothing to migrate. Database is already up to date.',
+                'output' => $output,
                 'data' => $status,
-            ], $exitCode === 0 ? 200 : 500);
+            ]);
         } catch (Throwable $e) {
             return response()->json([
                 'success' => false,
@@ -122,18 +134,44 @@ class SystemMaintenanceController extends Controller
     }
 
     /**
-     * Super Admin ONLY: Clear Laravel caches (config, routes, views, app cache) on cPanel.
+     * Super Admin ONLY: Clear Laravel caches (config, routes, views, app cache) without DOMDocument.
      */
     public function clearCache(): JsonResponse
     {
         try {
-            Artisan::call('optimize:clear');
-            $output = trim(Artisan::output());
+            $cleared = [];
+
+            // 1. Application cache
+            try {
+                Cache::flush();
+                $cleared[] = 'Application cache flushed';
+            } catch (Throwable) {
+            }
+
+            // 2. Compiled Blade views
+            $viewsDir = storage_path('framework/views');
+            if (File::isDirectory($viewsDir)) {
+                $viewCount = 0;
+                foreach (File::glob($viewsDir . '/*.php') ?: [] as $viewFile) {
+                    if (@unlink($viewFile)) {
+                        $viewCount++;
+                    }
+                }
+                $cleared[] = "Compiled views cleared ({$viewCount} files)";
+            }
+
+            // 3. Bootstrap caches (config, routes, events)
+            foreach (['config.php', 'routes-v7.php', 'events.php'] as $cacheFile) {
+                $full = base_path('bootstrap/cache/' . $cacheFile);
+                if (File::exists($full) && @unlink($full)) {
+                    $cleared[] = "Removed bootstrap/cache/{$cacheFile}";
+                }
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Application caches cleared successfully.',
-                'output' => $output !== '' ? $output : 'Caches cleared.',
+                'output' => count($cleared) > 0 ? implode("\n", $cleared) : 'Caches cleared.',
             ]);
         } catch (Throwable $e) {
             return response()->json([
