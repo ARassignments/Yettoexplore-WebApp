@@ -692,9 +692,36 @@
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
+.tp-gallery-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+
+.tp-gallery-card.is-drag-over {
+  border-color: #fe9f43 !important;
+  box-shadow: 0 0 0 3px rgba(254, 159, 67, 0.22), 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+
+.tp-gallery-head {
+  background: #f8fafc;
+  border-bottom: 1px solid #edf0f4;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: grab;
+  user-select: none;
+}
+
+.tp-gallery-head:active {
+  cursor: grabbing;
+}
+
 .tp-gallery-thumb {
   position: relative;
-  height: 120px;
+  height: 130px;
   background: #f1f5f9;
 }
 
@@ -703,6 +730,24 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.tp-gallery-caption-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 10px 7px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.78) 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 .tp-gallery-index {
@@ -811,4 +856,72 @@
   width: 18px;
   height: 18px;
   object-fit: contain;
+}
+
+/* ── Live Guide Languages Chips Input ── */
+.tp-chips-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tp-chips-box:focus-within {
+  border-color: #fe9f43;
+  box-shadow: 0 0 0 3px rgba(254, 159, 67, 0.15);
+}
+
+.tp-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tp-lang-chip-x {
+  border: none;
+  background: transparent;
+  color: #c2410c;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.tp-lang-chip-x:hover {
+  color: #dc2626;
+}
+
+.tp-no-guide-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tp-chip-input {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  flex: 1 1 120px;
+  min-width: 100px;
+  font-size: 13px;
+  padding: 2px 4px;
+  background: transparent;
 }

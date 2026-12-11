@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\SystemMaintenanceController;
 use App\Http\Controllers\Api\V1\TourController;
+use App\Http\Controllers\Api\V1\WishlistController;
 use App\Http\Middleware\CheckTenantLocked;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,7 @@ Route::middleware('throttle:api')->prefix('v1')->group(function () {
     Route::get('/system/maintenance-status', [PlatformSettingController::class, 'publicMaintenanceStatus']);
     Route::get('/support-info', [PlatformSettingController::class, 'publicSupportInfo']);
     Route::get('/legal-content', [PlatformSettingController::class, 'publicLegalContent']);
+    Route::get('/wishlist/tours', [WishlistController::class, 'publicByIds']);
 
     // ====================================================
     // AUTHENTICATED ROUTES (Sanctum Token Required)
@@ -77,6 +79,13 @@ Route::middleware('throttle:api')->prefix('v1')->group(function () {
             Route::post('/{id}/cancel', [BookingController::class, 'cancel']);
         });
 
+        // Traveler Wishlist / Favourite Tours (Hybrid Guest + DB Sync)
+        Route::prefix('wishlist')->group(function () {
+            Route::get('/', [WishlistController::class, 'index']);
+            Route::post('/toggle', [WishlistController::class, 'toggle']);
+            Route::post('/sync', [WishlistController::class, 'sync']);
+        });
+
         // Countries, Cities & Destinations Management (Super Admin & Agency Owner)
         Route::post('/countries', [CountryController::class, 'store']);
         Route::put('/countries/{id}', [CountryController::class, 'update']);
@@ -87,6 +96,7 @@ Route::middleware('throttle:api')->prefix('v1')->group(function () {
         Route::delete('/cities/{id}', [CityController::class, 'destroy']);
 
         Route::post('/destinations', [DestinationController::class, 'store']);
+        Route::post('/destinations/upload-image', [DestinationController::class, 'uploadImage']);
         Route::put('/destinations/{id}', [DestinationController::class, 'update']);
         Route::delete('/destinations/{id}', [DestinationController::class, 'destroy']);
 

@@ -1,9 +1,12 @@
 import { Component, OnInit, OnDestroy, HostListener, ViewChild, ElementRef, NgZone, signal, computed } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { skip } from 'rxjs/operators';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { TourService, TourPaginationMeta, TourQueryParams } from '../../services/tour.service';
+import { WishlistService } from '../../services/wishlist.service';
 import { Tour, Destination } from '../../core/models/tour.model';
 
 export interface SortOption {
@@ -23,6 +26,9 @@ export class ToursComponent implements OnInit, OnDestroy {
   @ViewChild('mapPanel') mapPanelRef?: ElementRef<HTMLElement>;
   private stickyRafId: number | null = null;
   private lastStickyY = -1;
+  private countdownInterval: any = null;
+  private queryParamsSub: Subscription | null = null;
+  nowMs = signal<number>(Date.now());
   private filterDebounceTimer: any = null;
 
   // Server-paginated tours & metadata
@@ -59,10 +65,11 @@ export class ToursComponent implements OnInit, OnDestroy {
     to: 0,
   });
 
-  // View mode: Grid (tour-grid.html) or List (tour-list.html) + Sticky Map
+  // View mode: Grid (tour-grid.html) or List (tour-list.html) + Sticky Map + Mobile Filter Drawer
   viewMode = signal<'grid' | 'list'>('grid');
   mapOpen = signal<boolean>(false);
   selectedMapTour = signal<Tour | null>(null);
+  mobileFilterOpen = signal<boolean>(false);
 
   // Top hero search bar
   searchQuery = signal<string>('');
@@ -101,9 +108,14 @@ export class ToursComponent implements OnInit, OnDestroy {
 
   // Sidebar filters
   selectedDestinationIds = signal<number[]>([]);
+  selectedCountries = signal<string[]>([]);
+  selectedStatuses = signal<string[]>([]);
   selectedCategories = signal<string[]>([]);
   selectedDifficulties = signal<string[]>([]);
   selectedDurations = signal<string[]>([]);
+  selectedLanguages = signal<string[]>([]);
+  minRating = signal<number | null>(null);
+  onSaleOnly = signal<boolean>(false);
 
   // Sort dropdown (Angular-owned so nice-select cannot hijack it)
   sortDropdownOpen = signal<boolean>(false);
@@ -145,8 +157,7 @@ export class ToursComponent implements OnInit, OnDestroy {
     return pages;
   });
 
-  // Wishlist toggle & per-card image slider active index
-  wishlistIds = signal<number[]>([]);
+  // Per-card image slider active index
   cardSlideIndex = signal<Record<number, number>>({});
 
   // Pointer drag/swipe state per card
@@ -163,13 +174,38 @@ export class ToursComponent implements OnInit, OnDestroy {
 
   // Sidebar collapsible widgets state
   openWidgets = signal<Record<string, boolean>>({
+    availability: true,
     price: true,
+    countries: true,
     destinations: true,
     styles: true,
-    difficulty: true,
-    duration: true,
+    rating: true,
+    languages: false,
+    difficulty: false,
+    duration: false,
   });
 
+  // Expandable filter lists (> 8 items show "View all" toggle)
+  readonly maxVisibleFilterItems = 8;
+  expandedFilterLists = signal<Record<string, boolean>>({});
+
+  readonly statusOptions = [
+    { key: 'active', label: 'Available Now' },
+    { key: 'coming_soon', label: 'Coming Soon' },
+    { key: 'sold_out', label: 'Sold Out' },
+  ];
+  readonly ratingOptions = [
+    { value: 4.5, label: '4.5+ ★ & up' },
+    { value: 4.0, label: '4.0+ ★ & up' },
+    { value: 3.0, label: '3.0+ ★ & up' },
+  ];
+  readonly languageOptions = [
+    { key: 'English', label: 'English' },
+    { key: 'Urdu', label: 'Urdu' },
+    { key: 'Arabic', label: 'Arabic' },
+    { key: 'Malay', label: 'Malay' },
+    { key: 'no_guide', label: 'Self-Guided (No Guide)' },
+  ];
   readonly categories = ['Adventure', 'Luxury', 'Cultural', 'Family', 'Trekking', 'Honeymoon'];
   readonly difficulties = ['Easy', 'Moderate', 'Challenging', 'Strenuous'];
   readonly durations = [
@@ -183,11 +219,73 @@ export class ToursComponent implements OnInit, OnDestroy {
     (this.minPrice() !== null && this.minPrice()! > this.priceBounds().min) ||
     (this.maxPrice() !== null && this.maxPrice()! < this.priceBounds().max) ||
     this.selectedDestinationIds().length > 0 ||
+    this.selectedCountries().length > 0 ||
+    this.selectedStatuses().length > 0 ||
     this.selectedCategories().length > 0 ||
     this.selectedDifficulties().length > 0 ||
     this.selectedDurations().length > 0 ||
+    this.selectedLanguages().length > 0 ||
+    this.minRating() !== null ||
+    this.onSaleOnly() ||
     (this.guestsCount() !== null && Number(this.guestsCount()) > 0)
   );
+
+  filteredSidebarDestinations = computed(() => {
+    const allDests = this.destinations();
+    const chosenCountries = this.selectedCountries().map(c => c.trim().toLowerCase());
+    if (chosenCountries.length === 0) {
+      return allDests;
+    }
+    const chosenCountryIds = new Set(
+      this.countries()
+        .filter(c => chosenCountries.includes((c.name || '').trim().toLowerCase()))
+        .map(c => Number(c.id))
+    );
+    return allDests.filter(d => {
+      const destCountry = (d.country || '').trim().toLowerCase();
+      const destCountryId = Number((d as any).country_id || 0);
+      return chosenCountries.includes(destCountry) || (destCountryId > 0 && chosenCountryIds.has(destCountryId));
+    });
+  });
+
+  activeFilterChips = computed<{ label: string; onRemove: () => void }[]>(() => {
+    const chips: { label: string; onRemove: () => void }[] = [];
+    if (this.searchQuery().trim()) {
+      chips.push({ label: `Search: "${this.searchQuery().trim()}"`, onRemove: () => { this.searchQuery.set(''); this.currentPage.set(1); this.fetchTours(true); } });
+    }
+    if (this.onSaleOnly()) {
+      chips.push({ label: 'Deals & Discounts', onRemove: () => this.toggleOnSale() });
+    }
+    for (const st of this.selectedStatuses()) {
+      const opt = this.statusOptions.find(o => o.key === st);
+      chips.push({ label: opt?.label || st, onRemove: () => this.toggleStatusFilter(st) });
+    }
+    for (const c of this.selectedCountries()) {
+      chips.push({ label: c, onRemove: () => this.toggleCountryFilter(c) });
+    }
+    for (const id of this.selectedDestinationIds()) {
+      const d = this.destinations().find(x => Number(x.id) === Number(id));
+      chips.push({ label: d?.name || `Destination #${id}`, onRemove: () => this.toggleDestination(id) });
+    }
+    for (const cat of this.selectedCategories()) {
+      chips.push({ label: cat, onRemove: () => this.toggleCategory(cat) });
+    }
+    if (this.minRating() !== null) {
+      chips.push({ label: `${this.minRating()}+ ★`, onRemove: () => this.selectMinRating(null) });
+    }
+    for (const lang of this.selectedLanguages()) {
+      const opt = this.languageOptions.find(o => o.key === lang);
+      chips.push({ label: `Guide: ${opt?.label || lang}`, onRemove: () => this.toggleLanguageFilter(lang) });
+    }
+    for (const diff of this.selectedDifficulties()) {
+      chips.push({ label: diff, onRemove: () => this.toggleDifficulty(diff) });
+    }
+    for (const dur of this.selectedDurations()) {
+      const opt = this.durations.find(o => o.key === dur);
+      chips.push({ label: opt?.label || dur, onRemove: () => this.toggleDuration(dur) });
+    }
+    return chips;
+  });
 
   activeMapTour = computed<Tour | null>(() => {
     return this.selectedMapTour() || this.tours()[0] || null;
@@ -260,12 +358,41 @@ export class ToursComponent implements OnInit, OnDestroy {
     private router: Router,
     private location: Location,
     private sanitizer: DomSanitizer,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    public wishlist: WishlistService
   ) {}
 
   ngOnDestroy(): void {
     this.stopStickyLoop();
     if (this.filterDebounceTimer) clearTimeout(this.filterDebounceTimer);
+    if (this.countdownInterval) clearInterval(this.countdownInterval);
+    if (this.queryParamsSub) this.queryParamsSub.unsubscribe();
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.mobileFilterOpen()) {
+      this.closeMobileFilter();
+    }
+  }
+
+  openMobileFilter(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.mobileFilterOpen.set(true);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeMobileFilter(): void {
+    this.mobileFilterOpen.set(false);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+      document.querySelectorAll('.body-overlay.opened').forEach(el => el.classList.remove('opened'));
+    }
   }
 
   @HostListener('document:click')
@@ -281,6 +408,7 @@ export class ToursComponent implements OnInit, OnDestroy {
       next: res => this.destinations.set(res.data || []),
       error: () => this.destinations.set([]),
     });
+    this.countdownInterval = setInterval(() => this.nowMs.set(Date.now()), 1000);
     this.tourService.getCountries().subscribe({
       next: res => this.countries.set(res.data || []),
       error: () => this.countries.set([]),
@@ -322,6 +450,23 @@ export class ToursComponent implements OnInit, OnDestroy {
     if (params['view'] === 'list') this.viewMode.set('list');
     if (params['page']) this.currentPage.set(Math.max(1, Number(params['page']) || 1));
 
+    this.queryParamsSub = this.route.queryParams.pipe(skip(1)).subscribe(qp => {
+      if (qp['destination_ids']) {
+        this.selectedDestinationIds.set(
+          String(qp['destination_ids']).split(',').map(Number).filter(n => !isNaN(n) && n > 0)
+        );
+      } else if (qp['destination_id']) {
+        this.selectedDestinationIds.set([Number(qp['destination_id'])]);
+      } else {
+        this.selectedDestinationIds.set([]);
+      }
+      if (qp['search'] !== undefined) {
+        this.searchQuery.set(qp['search'] || '');
+      }
+      this.currentPage.set(1);
+      this.fetchTours(false);
+    });
+
     this.fetchTours(false);
   }
 
@@ -352,6 +497,21 @@ export class ToursComponent implements OnInit, OnDestroy {
     }
     if (this.guestsCount() && Number(this.guestsCount()) > 0) {
       query.guests = Number(this.guestsCount());
+    }
+    if (this.selectedStatuses().length > 0) {
+      query.statuses = this.selectedStatuses().join(',');
+    }
+    if (this.selectedCountries().length > 0) {
+      query.countries = this.selectedCountries().join(',');
+    }
+    if (this.onSaleOnly()) {
+      query.on_sale = true;
+    }
+    if (this.minRating() !== null) {
+      query.min_rating = this.minRating()!;
+    }
+    if (this.selectedLanguages().length > 0) {
+      query.languages = this.selectedLanguages().join(',');
     }
     return query;
   }
@@ -698,6 +858,32 @@ export class ToursComponent implements OnInit, OnDestroy {
     this.openWidgets.update(state => ({ ...state, [key]: !state[key] }));
   }
 
+  isListExpanded(key: string): boolean {
+    return !!this.expandedFilterLists()[key];
+  }
+
+  toggleExpandList(key: string): void {
+    this.expandedFilterLists.update(state => ({ ...state, [key]: !state[key] }));
+  }
+
+  visibleFilterItems<T>(items: T[], key: string): T[] {
+    if (!items || items.length <= this.maxVisibleFilterItems || this.isListExpanded(key)) {
+      return items;
+    }
+    return items.slice(0, this.maxVisibleFilterItems);
+  }
+
+  getDestinationsForCountry(country: any): Destination[] {
+    const cName = (country?.name || '').trim().toLowerCase();
+    const cId = Number(country?.id || 0);
+    return this.destinations().filter(d => {
+      const dCountry = (d.country || '').trim().toLowerCase();
+      const dCountryId = Number((d as any).country_id || 0);
+      return (cName && dCountry === cName) || (cId > 0 && dCountryId === cId);
+    });
+  }
+
+  // Destinations allow multi-select (including cascaded under selected Country)
   toggleDestination(id: number): void {
     this.selectedDestinationIds.update(list =>
       list.includes(id) ? list.filter(x => x !== id) : [...list, id]
@@ -706,9 +892,10 @@ export class ToursComponent implements OnInit, OnDestroy {
     this.fetchTours(true);
   }
 
+  // Single-select per category
   toggleCategory(cat: string): void {
     this.selectedCategories.update(list =>
-      list.includes(cat) ? list.filter(x => x !== cat) : [...list, cat]
+      list.includes(cat) ? [] : [cat]
     );
     this.currentPage.set(1);
     this.fetchTours(true);
@@ -716,7 +903,7 @@ export class ToursComponent implements OnInit, OnDestroy {
 
   toggleDifficulty(diff: string): void {
     this.selectedDifficulties.update(list =>
-      list.includes(diff) ? list.filter(x => x !== diff) : [...list, diff]
+      list.includes(diff) ? [] : [diff]
     );
     this.currentPage.set(1);
     this.fetchTours(true);
@@ -724,7 +911,51 @@ export class ToursComponent implements OnInit, OnDestroy {
 
   toggleDuration(dur: string): void {
     this.selectedDurations.update(list =>
-      list.includes(dur) ? list.filter(x => x !== dur) : [...list, dur]
+      list.includes(dur) ? [] : [dur]
+    );
+    this.currentPage.set(1);
+    this.fetchTours(true);
+  }
+
+  toggleStatusFilter(status: string): void {
+    this.selectedStatuses.update(list =>
+      list.includes(status) ? [] : [status]
+    );
+    this.currentPage.set(1);
+    this.fetchTours(true);
+  }
+
+  toggleCountryFilter(country: string): void {
+    this.selectedCountries.update(list =>
+      list.includes(country) ? [] : [country]
+    );
+    // Cascade: prune any selected destinations that no longer belong to the selected country
+    if (this.selectedCountries().length > 0 && this.selectedDestinationIds().length > 0) {
+      const validIds = new Set(this.filteredSidebarDestinations().map(d => Number(d.id)));
+      this.selectedDestinationIds.update(ids => ids.filter(id => validIds.has(Number(id))));
+    } else if (this.selectedCountries().length === 0) {
+      // Unchecking the active country also clears destinations that were cascaded under it
+      this.selectedDestinationIds.set([]);
+    }
+    this.currentPage.set(1);
+    this.fetchTours(true);
+  }
+
+  toggleOnSale(): void {
+    this.onSaleOnly.update(v => !v);
+    this.currentPage.set(1);
+    this.fetchTours(true);
+  }
+
+  selectMinRating(val: number | null): void {
+    this.minRating.set(this.minRating() === val ? null : val);
+    this.currentPage.set(1);
+    this.fetchTours(true);
+  }
+
+  toggleLanguageFilter(lang: string): void {
+    this.selectedLanguages.update(list =>
+      list.includes(lang) ? [] : [lang]
     );
     this.currentPage.set(1);
     this.fetchTours(true);
@@ -733,35 +964,53 @@ export class ToursComponent implements OnInit, OnDestroy {
   toggleWishlist(id: number, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.wishlistIds.update(list =>
-      list.includes(id) ? list.filter(x => x !== id) : [...list, id]
-    );
+    this.wishlist.toggle(id);
   }
 
   isWishlisted(id: number): boolean {
-    return this.wishlistIds().includes(id);
+    return this.wishlist.isWishlisted(id);
+  }
+
+  getCountdownText(tour: any): string {
+    const raw = tour?.launch_at;
+    if (!raw) return 'Launching Soon';
+    const target = new Date(raw).getTime();
+    if (Number.isNaN(target)) return 'Launching Soon';
+    const diff = target - this.nowMs();
+    if (diff <= 0) return 'Launching Soon';
+    const totalSec = Math.floor(diff / 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(Math.floor(totalSec / 86400))}d : ${pad(Math.floor((totalSec % 86400) / 3600))}h : ${pad(Math.floor((totalSec % 3600) / 60))}m : ${pad(totalSec % 60)}s`;
   }
 
   getTourImages(tour: Tour): string[] {
     const imgs: string[] = [];
-    if (tour.cover_image) imgs.push(tour.cover_image);
+    const seen = new Set<string>();
+    const pushUnique = (u: string) => {
+      const clean = (u || '').trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        imgs.push(clean);
+      }
+    };
+
+    if (tour.cover_image) {
+      pushUnique(tour.cover_image);
+    }
+
     const gallery = (tour as any).gallery;
     if (Array.isArray(gallery)) {
       for (const g of gallery) {
-        if (typeof g === 'string' && g.trim() && !imgs.includes(g)) {
-          imgs.push(g);
-        }
+        const url = typeof g === 'string' ? g : String(g?.url || '');
+        pushUnique(url);
+        if (imgs.length >= 4) break;
       }
     }
-    let idx = (Number(tour.id) || 0) % this.fallbackGallery.length;
-    while (imgs.length < 3) {
-      const candidate = this.fallbackGallery[idx % this.fallbackGallery.length];
-      if (!imgs.includes(candidate)) {
-        imgs.push(candidate);
-      }
-      idx++;
+
+    if (imgs.length === 0) {
+      imgs.push(this.fallbackGallery[0]);
     }
-    return imgs.slice(0, 5);
+    return imgs.slice(0, 4);
   }
 
   getSlideIndex(tourId: number): number {
@@ -801,6 +1050,8 @@ export class ToursComponent implements OnInit, OnDestroy {
 
   onPointerMove(tourId: number, event: PointerEvent): void {
     if (this.dragTourId !== tourId) return;
+    const tour = this.tours().find(t => t.id === tourId);
+    if (!tour || this.getTourImages(tour).length <= 1) return;
     const dx = event.clientX - this.dragStartX;
     this.dragOffsetPx.update(map => ({ ...map, [tourId]: dx }));
   }
@@ -811,8 +1062,8 @@ export class ToursComponent implements OnInit, OnDestroy {
     this.dragTourId = null;
     this.dragOffsetPx.update(map => ({ ...map, [tour.id]: 0 }));
 
-    if (Math.abs(dx) >= 35) {
-      const total = this.getTourImages(tour).length;
+    const total = this.getTourImages(tour).length;
+    if (total > 1 && Math.abs(dx) >= 35) {
       const current = this.getSlideIndex(tour.id);
       const next = dx < 0 ? (current + 1) % total : (current - 1 + total) % total;
       this.cardSlideIndex.update(map => ({ ...map, [tour.id]: next }));
@@ -860,9 +1111,14 @@ export class ToursComponent implements OnInit, OnDestroy {
     this.minPrice.set(null);
     this.maxPrice.set(null);
     this.selectedDestinationIds.set([]);
+    this.selectedCountries.set([]);
+    this.selectedStatuses.set([]);
     this.selectedCategories.set([]);
     this.selectedDifficulties.set([]);
     this.selectedDurations.set([]);
+    this.selectedLanguages.set([]);
+    this.minRating.set(null);
+    this.onSaleOnly.set(false);
     this.sortBy.set('popular');
     this.currentPage.set(1);
     this.fetchTours(true);

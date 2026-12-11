@@ -60,13 +60,15 @@
       <!-- Status Filter -->
       <div class="dropdown">
         <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
-          {{ statusFilter() === 'all' ? 'Status' : (statusFilter() | titlecase) }}
+          {{ statusFilter() === 'all' ? 'Status' : (statusFilter().replace('_', ' ') | titlecase) }}
         </a>
         <ul class="dropdown-menu dropdown-menu-end p-2">
           <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('all')">All Status</a></li>
           <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('active')">Active</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('coming_soon')">Coming Soon</a></li>
           <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('draft')">Draft</a></li>
           <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('sold_out')">Sold Out</a></li>
+          <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('discontinued')">Discontinued</a></li>
           <li><a href="javascript:void(0);" class="dropdown-item rounded-1" (click)="statusFilter.set('archived')">Archived</a></li>
         </ul>
       </div>
@@ -133,10 +135,12 @@
             <td>
               <span class="badge fw-medium fs-10"
                     [class.bg-success]="tour.status === 'active'"
+                    [class.bg-info]="tour.status === 'coming_soon'"
                     [class.bg-warning]="tour.status === 'draft'"
                     [class.bg-danger]="tour.status === 'sold_out'"
+                    [class.bg-dark]="tour.status === 'discontinued'"
                     [class.bg-secondary]="tour.status === 'archived'">
-                {{ (tour.status || 'active') | titlecase }}
+                {{ (tour.status || 'active').replace('_', ' ') | titlecase }}
               </span>
             </td>
             <td class="action-table-data">
@@ -289,10 +293,19 @@
                     <label class="tp-opt-label">Status</label>
                     <select class="form-select tp-opt-input" [(ngModel)]="formData.status" name="status">
                       <option value="active">Active</option>
+                      <option value="coming_soon">Coming Soon</option>
                       <option value="draft">Draft</option>
                       <option value="sold_out">Sold Out</option>
+                      <option value="discontinued">Discontinued</option>
                       <option value="archived">Archived</option>
                     </select>
+                  </div>
+                  <div class="col-md-6" *ngIf="formData.status === 'coming_soon'">
+                    <label class="tp-opt-label">
+                      <i class="ti ti-clock-hour-4 text-primary me-1"></i>Launch Date &amp; Time (Countdown Target)
+                    </label>
+                    <input type="datetime-local" class="form-control tp-opt-input" [(ngModel)]="formData.launch_at" name="launch_at">
+                    <small class="text-muted fs-11 d-block mt-1">Shows a live countdown timer on the Tour Card &amp; Tour Detail page until this date &amp; time.</small>
                   </div>
                 </div>
               </div>
@@ -347,6 +360,30 @@
                   <div class="col-md-4">
                     <label class="tp-opt-label">Meeting / Pickup Point</label>
                     <input type="text" class="form-control tp-opt-input" [(ngModel)]="formData.meeting_point" name="meeting_point" placeholder="e.g. DPS Airport / Islamabad Airport">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="tp-opt-label d-flex align-items-center justify-content-between">
+                      <span>Live Guide Languages</span>
+                      <span *ngIf="formData.live_guide_languages.length === 0" class="tp-opt-optional-pill">No Guide</span>
+                    </label>
+                    <div class="tp-chips-box">
+                      <span *ngFor="let lang of formData.live_guide_languages; let li = index; trackBy: trackByIndex" class="tp-lang-chip">
+                        <span>{{ lang }}</span>
+                        <button type="button" class="tp-lang-chip-x" (click)="removeGuideLanguage(li)" title="Remove language">&times;</button>
+                      </span>
+                      <span *ngIf="formData.live_guide_languages.length === 0" class="tp-no-guide-pill">No Guide</span>
+                      <input type="text"
+                             class="tp-chip-input"
+                             [(ngModel)]="newGuideLanguage"
+                             name="new_guide_language"
+                             placeholder="Type language & press Enter..."
+                             (keydown.enter)="$event.preventDefault(); addGuideLanguage()"
+                             (blur)="addGuideLanguage()">
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="tp-opt-label">Mobile Ticket / Pass</label>
+                    <input type="text" class="form-control tp-opt-input" [(ngModel)]="formData.mobile_ticket" name="mobile_ticket" placeholder="e.g. Yes (QR Pass) or Printed Voucher">
                   </div>
                 </div>
               </div>
@@ -607,11 +644,17 @@
               <div class="tp-sub-panel mb-0">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                   <div>
-                    <div class="tp-sub-panel-title mb-0">
-                      <i class="ti ti-layout-collage text-primary me-1"></i>Gallery Photos
+                    <div class="tp-sub-panel-title mb-0 d-flex align-items-center flex-wrap gap-1">
+                      <span><i class="ti ti-layout-collage text-primary me-1"></i>Gallery Photos</span>
                       <span class="tp-opt-optional-pill ms-1">{{ formData.gallery.length }} added</span>
+                      <span *ngIf="formData.gallery.length > 1" class="tp-count-pill is-success ms-1">
+                        <i class="ti ti-slideshow me-1"></i>Slider Active
+                      </span>
+                      <span *ngIf="formData.gallery.length === 1" class="tp-opt-optional-pill ms-1">
+                        Single Image (No Slider)
+                      </span>
                     </div>
-                    <small class="text-muted">Shown in the Tour Detail photo mosaic &amp; interactive gallery slider.</small>
+                    <small class="text-muted">Drag photos to reorder position. Multiple images show as a slider; a single image displays statically.</small>
                   </div>
                   <label class="btn btn-primary btn-sm tp-opt-add-btn mb-0" style="cursor: pointer;">
                     <i class="ti ti-photo-up me-1"></i>{{ uploadingGallery() ? 'Uploading...' : 'Upload Photos from PC' }}
@@ -636,21 +679,67 @@
                     <i class="ti ti-photo-plus fs-22"></i>
                   </div>
                   <div class="fw-semibold text-dark fs-13 mb-1">No gallery photos added yet</div>
-                  <p class="text-muted fs-12 mb-0">Upload photos from your PC or paste image URLs above for the Tour Detail gallery slider.</p>
+                  <p class="text-muted fs-12 mb-0">Upload photos from your PC or paste image URLs above. Add 2+ photos to enable the Tour Detail slider.</p>
                 </div>
 
                 <div class="row g-3" *ngIf="formData.gallery.length > 0">
-                  <div class="col-md-4 col-sm-6" *ngFor="let url of formData.gallery; let i = index; trackBy: trackByIndex">
-                    <div class="tp-gallery-card">
-                      <div class="tp-gallery-thumb">
-                        <img [src]="url" alt="Gallery photo">
-                        <span class="tp-gallery-index">#{{ i + 1 }}</span>
+                  <div class="col-md-4 col-sm-6"
+                       *ngFor="let item of formData.gallery; let i = index; let last = last; trackBy: trackByIndex"
+                       [attr.draggable]="dragHandleGalleryIndex() === i ? 'true' : 'false'"
+                       (dragstart)="onGalleryDragStart(i, $event)"
+                       (dragover)="onGalleryDragOver(i, $event)"
+                       (dragleave)="onGalleryDragLeave(i, $event)"
+                       (drop)="onGalleryDrop(i, $event)"
+                       (dragend)="onGalleryDragEnd()">
+                    <div class="tp-gallery-card"
+                         [class.is-dragging]="draggedGalleryIndex() === i"
+                         [class.is-drag-over]="dragOverGalleryIndex() === i && draggedGalleryIndex() !== i">
+                      <div class="tp-gallery-head"
+                           (mousedown)="enableGalleryDrag(i, $event)"
+                           (mouseup)="disableGalleryDrag()">
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="tp-opt-grip" title="Drag to reorder photo">
+                            <i class="ti ti-grip-vertical fs-15"></i>
+                          </span>
+                          <span class="tp-opt-pos-badge">#{{ i + 1 }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                          <button type="button"
+                                  class="tp-opt-icon-btn"
+                                  title="Move Earlier"
+                                  [disabled]="i === 0"
+                                  (click)="moveGalleryPhoto(i, i - 1)">
+                            <i class="ti ti-arrow-left"></i>
+                          </button>
+                          <button type="button"
+                                  class="tp-opt-icon-btn"
+                                  title="Move Later"
+                                  [disabled]="last"
+                                  (click)="moveGalleryPhoto(i, i + 1)">
+                            <i class="ti ti-arrow-right"></i>
+                          </button>
+                          <button type="button"
+                                  class="tp-opt-icon-btn is-danger"
+                                  (click)="removeGalleryUrl(i)"
+                                  title="Remove photo">
+                            <i class="ti ti-trash"></i>
+                          </button>
+                        </div>
                       </div>
-                      <div class="tp-gallery-foot">
-                        <span class="fs-11 text-muted text-truncate">{{ url }}</span>
-                        <button type="button" class="tp-opt-icon-btn is-danger" (click)="removeGalleryUrl(i)" title="Remove photo">
-                          <i class="ti ti-trash"></i>
-                        </button>
+                      <div class="tp-gallery-thumb"
+                           (mousedown)="enableGalleryDrag(i, $event)"
+                           (mouseup)="disableGalleryDrag()"
+                           style="cursor: grab;">
+                        <img [src]="item.url" [alt]="item.title || 'Gallery photo'" draggable="false">
+                        <span *ngIf="item.title.trim()" class="tp-gallery-caption-preview">{{ item.title }}</span>
+                      </div>
+                      <div class="tp-gallery-foot flex-column align-items-stretch gap-1">
+                        <input type="text"
+                               class="form-control form-control-sm tp-opt-input"
+                               [(ngModel)]="item.title"
+                               [name]="'gallery_title_' + i"
+                               maxlength="150"
+                               placeholder="Image title (optional — shown bottom center)">
                       </div>
                     </div>
                   </div>
@@ -672,9 +761,18 @@
 
               <!-- Highlights Panel -->
               <div class="tp-sub-panel mb-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <span class="tp-sub-panel-title mb-0"><i class="ti ti-sparkles text-primary me-1"></i>Tour Highlights</span>
-                  <span class="tp-opt-optional-pill">{{ formData.highlights.length }} items</span>
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="tp-sub-panel-title mb-0"><i class="ti ti-sparkles text-primary me-1"></i>Tour Highlights</span>
+                    <span class="tp-opt-optional-pill">{{ formData.highlights.length }} items</span>
+                  </div>
+                  <div class="status-toggle modal-status d-flex align-items-center gap-2 mb-0">
+                    <span class="fs-12 fw-semibold" [class.text-success]="formData.show_highlights" [class.text-muted]="!formData.show_highlights">
+                      {{ formData.show_highlights ? 'Visible on Tour Page' : 'Hidden' }}
+                    </span>
+                    <input type="checkbox" id="showHighlightsToggle" class="check" [(ngModel)]="formData.show_highlights" name="show_highlights">
+                    <label for="showHighlightsToggle" class="checktoggle"></label>
+                  </div>
                 </div>
                 <div class="input-group input-group-sm mb-2">
                   <input type="text"
@@ -769,6 +867,100 @@
                         <button type="button" class="tp-opt-stay-remove" (click)="removeExclusion(i)" title="Remove exclusion">
                           <i class="ti ti-x"></i>
                         </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cancellation Policy Panel (with Hide / Unhide Toggle) -->
+              <div class="tp-sub-panel mt-3 mb-0">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                  <span class="tp-sub-panel-title mb-0"><i class="ti ti-shield-check text-primary me-1"></i>Cancellation Policy</span>
+                  <div class="status-toggle modal-status d-flex align-items-center gap-2 mb-0">
+                    <span class="fs-12 fw-semibold" [class.text-success]="formData.show_cancellation_policy" [class.text-muted]="!formData.show_cancellation_policy">
+                      {{ formData.show_cancellation_policy ? 'Visible on Tour Page' : 'Hidden' }}
+                    </span>
+                    <input type="checkbox" id="showCancelPolicyToggle" class="check" [(ngModel)]="formData.show_cancellation_policy" name="show_cancellation_policy">
+                    <label for="showCancelPolicyToggle" class="checktoggle"></label>
+                  </div>
+                </div>
+                <textarea rows="3"
+                          class="form-control tp-opt-input"
+                          [(ngModel)]="formData.cancellation_policy"
+                          name="cancellation_policy"
+                          placeholder="e.g. Free cancellation up to 48 hours before departure for a 100% refund..."></textarea>
+              </div>
+
+              <!-- Frequently Asked Questions Panel (Draggable + Hide / Unhide Toggle) -->
+              <div class="tp-sub-panel mt-3 mb-0">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="tp-sub-panel-title mb-0"><i class="ti ti-help-circle text-primary me-1"></i>Frequently Asked Questions (FAQs)</span>
+                    <span class="tp-opt-optional-pill">{{ formData.faqs.length }} items</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="status-toggle modal-status d-flex align-items-center gap-2 mb-0">
+                      <span class="fs-12 fw-semibold" [class.text-success]="formData.show_faqs" [class.text-muted]="!formData.show_faqs">
+                        {{ formData.show_faqs ? 'Visible on Tour Page' : 'Hidden' }}
+                      </span>
+                      <input type="checkbox" id="showFaqsToggle" class="check" [(ngModel)]="formData.show_faqs" name="show_faqs">
+                      <label for="showFaqsToggle" class="checktoggle"></label>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm tp-opt-add-btn" (click)="addFaq()">
+                      <i class="ti ti-plus me-1"></i>Add FAQ
+                    </button>
+                  </div>
+                </div>
+
+                <div *ngIf="formData.faqs.length === 0" class="fs-12 text-muted text-center py-3">
+                  No FAQs added yet. Click <strong>Add FAQ</strong> to add questions &amp; answers.
+                </div>
+
+                <div class="d-flex flex-column gap-2" *ngIf="formData.faqs.length > 0">
+                  <div *ngFor="let faq of formData.faqs; let fi = index; let last = last; trackBy: trackByIndex"
+                       [attr.draggable]="dragHandleFaqIndex() === fi ? 'true' : 'false'"
+                       (dragstart)="onFaqDragStart(fi, $event)"
+                       (dragover)="onFaqDragOver(fi, $event)"
+                       (dragleave)="onFaqDragLeave(fi, $event)"
+                       (drop)="onFaqDrop(fi, $event)"
+                       (dragend)="onFaqDragEnd()">
+                    <div class="tp-opt-card"
+                         [class.is-dragging]="draggedFaqIndex() === fi"
+                         [class.is-drag-over]="dragOverFaqIndex() === fi && draggedFaqIndex() !== fi">
+                      <div class="tp-opt-card-header"
+                           (mousedown)="enableFaqDrag(fi, $event)"
+                           (mouseup)="disableFaqDrag()">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                          <span class="tp-opt-grip" title="Drag to reorder FAQ">
+                            <i class="ti ti-grip-vertical fs-16"></i>
+                          </span>
+                          <span class="tp-opt-pos-badge">Q{{ fi + 1 }}</span>
+                          <span class="tp-opt-title text-truncate">{{ faq.question || 'New FAQ Question' }}</span>
+                        </div>
+                        <div class="tp-opt-actions">
+                          <button type="button" class="tp-opt-icon-btn" title="Move Up" [disabled]="fi === 0" (click)="moveFaq(fi, fi - 1)">
+                            <i class="ti ti-arrow-up"></i>
+                          </button>
+                          <button type="button" class="tp-opt-icon-btn" title="Move Down" [disabled]="last" (click)="moveFaq(fi, fi + 1)">
+                            <i class="ti ti-arrow-down"></i>
+                          </button>
+                          <button type="button" class="tp-opt-icon-btn is-danger" title="Remove FAQ" (click)="removeFaq(fi)">
+                            <i class="ti ti-trash"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="tp-opt-card-body">
+                        <div class="row g-2">
+                          <div class="col-12">
+                            <label class="tp-opt-label">Question <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm tp-opt-input" [(ngModel)]="faq.question" [name]="'faq_q_' + fi" placeholder="e.g. What is included in the tour package price?">
+                          </div>
+                          <div class="col-12">
+                            <label class="tp-opt-label">Answer</label>
+                            <textarea rows="2" class="form-control form-control-sm tp-opt-input" [(ngModel)]="faq.answer" [name]="'faq_a_' + fi" placeholder="Write the clear answer for travelers..."></textarea>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

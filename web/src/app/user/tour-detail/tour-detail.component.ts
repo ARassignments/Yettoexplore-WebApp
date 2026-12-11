@@ -7,6 +7,7 @@ import { TourService } from '../../services/tour.service';
 import { BookingService } from '../../services/booking.service';
 import { AuthService } from '../../services/auth.service';
 import { ReviewService, TourReviewItem, TourReviewSummary } from '../../services/review.service';
+import { WishlistService } from '../../services/wishlist.service';
 import { TourBatch } from '../../core/models/tour.model';
 
 @Component({
@@ -24,13 +25,15 @@ export class TourDetailComponent implements OnInit, OnDestroy {
   @ViewChild('reviewModalHost') reviewModalHostRef?: ElementRef<HTMLElement>;
   private stickyRafId: number | null = null;
   private lastStickyY = -1;
+  private countdownInterval: any = null;
+  nowMs = signal<number>(Date.now());
   private lightboxMountedOnBody = false;
   private reviewModalMountedOnBody = false;
   private gallerySwiper: any = null;
 
   tour = signal<any | null>(null);
   relatedTours = signal<any[]>([]);
-  isWishlisted = signal<boolean>(false);
+  isWishlisted = computed<boolean>(() => this.wishlist.isWishlisted(this.tour()?.id));
   shareNotice = signal<string>('');
   isLoading = signal<boolean>(true);
   notFound = signal<boolean>(false);
@@ -44,9 +47,10 @@ export class TourDetailComponent implements OnInit, OnDestroy {
   showPriceBreakdown = signal<boolean>(false);
   selectedOptionIndex = signal<number>(0);
 
-  // Lightbox gallery modal
+  // Lightbox gallery modal & inline slider
   galleryModalOpen = signal<boolean>(false);
   activeGalleryIndex = signal<number>(0);
+  heroSlideIndex = signal<number>(0);
 
   // Interactive FAQ & Itinerary accordions (single-open)
   openFaqIndex = signal<number>(0);
@@ -174,28 +178,120 @@ export class TourDetailComponent implements OnInit, OnDestroy {
     'assets/user/img/tour/details/details-1-5.jpg',
   ];
 
-  galleryPhotos = computed<string[]>(() => {
+  galleryPhotos = computed<{ url: string; title: string }[]>(() => {
     const t = this.tour();
-    const imgs: string[] = [];
-    if (t?.cover_image) imgs.push(t.cover_image);
+    const imgs: { url: string; title: string }[] = [];
+    const seen = new Set<string>();
     if (Array.isArray(t?.gallery)) {
       for (const g of t.gallery) {
-        if (typeof g === 'string' && g.trim() && !imgs.includes(g)) imgs.push(g);
+        const url = typeof g === 'string' ? g.trim() : String(g?.url || '').trim();
+        const title = typeof g === 'string' ? '' : String(g?.title || '').trim();
+        if (url && !seen.has(url)) {
+          seen.add(url);
+          imgs.push({ url, title });
+        }
       }
     }
-    for (const fb of this.fallbackPhotos) {
-      if (imgs.length >= 3) break;
-      if (!imgs.includes(fb)) imgs.push(fb);
+    if (imgs.length === 0 && t?.cover_image) {
+      imgs.push({ url: t.cover_image, title: '' });
+    }
+    if (imgs.length === 0) {
+      imgs.push({ url: this.fallbackPhotos[0], title: '' });
     }
     return imgs;
   });
 
+  currentHeroPhoto = computed<{ url: string; title: string }>(() => {
+    const list = this.galleryPhotos();
+    if (!list.length) return { url: this.fallbackPhotos[0], title: '' };
+    const idx = Math.min(Math.max(0, this.heroSlideIndex()), list.length - 1);
+    return list[idx];
+  });
+
+  prevHeroSlide(): void {
+    const len = this.galleryPhotos().length;
+    if (len <= 1) return;
+    this.heroSlideIndex.set((this.heroSlideIndex() - 1 + len) % len);
+  }
+
+  nextHeroSlide(): void {
+    const len = this.galleryPhotos().length;
+    if (len <= 1) return;
+    this.heroSlideIndex.set((this.heroSlideIndex() + 1) % len);
+  }
+
+  selectHeroSlide(index: number): void {
+    const len = this.galleryPhotos().length;
+    if (index >= 0 && index < len) {
+      this.heroSlideIndex.set(index);
+    }
+  }
+
+  launchCountdown = computed<{ days: string; hours: string; mins: string; secs: string; expired: boolean } | null>(() => {
+    const t = this.tour();
+    if (!t || t.status !== 'coming_soon' || !t.launch_at) return null;
+    const target = new Date(t.launch_at).getTime();
+    if (Number.isNaN(target)) return null;
+    const diff = target - this.nowMs();
+    if (diff <= 0) {
+      return { days: '00', hours: '00', mins: '00', secs: '00', expired: true };
+    }
+    const totalSec = Math.floor(diff / 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return {
+      days: pad(Math.floor(totalSec / 86400)),
+      hours: pad(Math.floor((totalSec % 86400) / 3600)),
+      mins: pad(Math.floor((totalSec % 3600) / 60)),
+      secs: pad(totalSec % 60),
+      expired: false,
+    };
+  });
+
+  activeFaqs = computed<{ q: string; a: string }[]>(() => {
+    const t = this.tour();
+    if (!t || t.show_faqs === false) return [];
+    if (Array.isArray(t.faqs)) {
+      return t.faqs
+        .map((f: any) => ({
+          q: String(f?.question ?? f?.q ?? '').trim(),
+          a: String(f?.answer ?? f?.a ?? '').trim(),
+        }))
+        .filter((f: { q: string; a: string }) => f.q !== '');
+    }
+    return this.faqs;
+  });
+
+  displayReviewsCount = computed<number>(() => {
+    const live = this.reviewSummary().total_reviews;
+    if (live > 0) return live;
+    return Number(this.tour()?.reviews_count || 0);
+  });
+
+  displayRating = computed<number>(() => {
+    if (this.displayReviewsCount() <= 0) return 0;
+    const live = this.reviewSummary().overall_rating;
+    if (live > 0) return Number(live);
+    return Number(this.tour()?.rating || 0);
+  });
+
   tourMapUrl = computed<SafeResourceUrl>(() => {
     const t = this.tour();
-    const parts = [t?.destination?.name, t?.destination?.city, t?.destination?.country].filter(Boolean);
+    const destName = (t?.destination?.name || '').trim();
+    const destCountry = (t?.destination?.country || '').trim();
+    const destCity = (t?.destination?.city || '').trim();
+    const parts: string[] = [];
+    if (destName) {
+      parts.push(destName);
+      if (destCountry && destCountry.toLowerCase() !== destName.toLowerCase()) {
+        parts.push(destCountry);
+      }
+    } else if (destCity) {
+      parts.push(destCity);
+      if (destCountry) parts.push(destCountry);
+    }
     const query = parts.length > 0 ? parts.join(', ') : (t?.meeting_point || 'Islamabad, Pakistan');
     return this.sanitizer.bypassSecurityTrustResourceUrl(
-      `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=10&ie=UTF8&iwloc=&output=embed`
+      `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=9&ie=UTF8&iwloc=&output=embed`
     );
   });
 
@@ -262,14 +358,18 @@ export class TourDetailComponent implements OnInit, OnDestroy {
     private reviewService: ReviewService,
     private sanitizer: DomSanitizer,
     private ngZone: NgZone,
-    public auth: AuthService
-  ) {}
+    public auth: AuthService,
+    public wishlist: WishlistService
+  ) {
+    this.countdownInterval = setInterval(() => this.nowMs.set(Date.now()), 1000);
+  }
 
   ngOnDestroy(): void {
     this.stopStickyLoop();
     this.destroyGallerySwiper();
     this.unmountLightboxFromBody();
     this.unmountReviewModalFromBody();
+    if (this.countdownInterval) clearInterval(this.countdownInterval);
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -780,7 +880,9 @@ export class TourDetailComponent implements OnInit, OnDestroy {
   }
 
   toggleWishlist(): void {
-    this.isWishlisted.update(v => !v);
+    const id = this.tour()?.id;
+    if (!id) return;
+    this.wishlist.toggle(id);
   }
 
   shareTour(): void {
@@ -852,6 +954,16 @@ export class TourDetailComponent implements OnInit, OnDestroy {
   onProceedToBooking(): void {
     const t = this.tour();
     if (!t) return;
+    if (t.status && t.status !== 'active') {
+      this.bookingError.set(
+        t.status === 'coming_soon'
+          ? 'This tour package is coming soon and bookings are not open yet.'
+          : t.status === 'sold_out'
+            ? 'This tour package is currently sold out.'
+            : 'This tour package has been discontinued and cannot be booked.'
+      );
+      return;
+    }
 
     const batch = this.selectedBatch();
     const travelDate = batch?.start_date || this.customTravelDate();

@@ -70,6 +70,19 @@ class BookingController extends Controller
         }
 
         $tour = Tour::withoutGlobalScopes()->with('agency')->findOrFail($payload['tour_id']);
+
+        if ($tour->status !== 'active') {
+            $reason = match ($tour->status) {
+                'coming_soon' => 'This tour package is coming soon and bookings are not open yet.',
+                'sold_out' => 'This tour package is currently sold out.',
+                'discontinued' => 'This tour package has been discontinued and is no longer available for booking.',
+                default => 'This tour package is currently unavailable for booking.',
+            };
+            return response()->json([
+                'success' => false,
+                'message' => $reason,
+            ], 422);
+        }
         $adultsCount = (int) ($payload['adults_count'] ?? 1);
         $childrenCount = (int) ($payload['children_count'] ?? 0);
         $infantsCount = (int) ($payload['infants_count'] ?? 0);

@@ -10,6 +10,7 @@ import { ToursComponent } from './tours/tours.component';
 import { TourDetailComponent } from './tour-detail/tour-detail.component';
 import { CheckoutComponent } from './checkout/checkout.component';
 import { MyBookingsComponent } from './my-bookings/my-bookings.component';
+import { WishlistComponent } from './wishlist/wishlist.component';
 import { authGuard } from '../core/guards/auth.guard';
 
 const routes: Routes = [
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'tours/:slug', component: TourDetailComponent, title: 'Tour Itinerary & Booking - Yettoexplore' },
   { path: 'checkout', component: CheckoutComponent, canActivate: [authGuard], title: 'Secure Checkout - Yettoexplore' },
   { path: 'my-bookings', component: MyBookingsComponent, canActivate: [authGuard], title: 'My Bookings - Yettoexplore' },
+  { path: 'wishlist', component: WishlistComponent, title: 'Saved Tours - Yettoexplore' },
   { path: 'auth', component: AuthComponent, title: 'Sign In / Register - Yettoexplore' },
   { path: 'login', redirectTo: 'auth', pathMatch: 'full' },
   { path: 'contact', component: Contact, title: 'Contact Us - Yettoexplore' }
@@ -31,4 +33,4 @@ const routes: Routes = [
   exports: [RouterModule]
 })
 export class UserRoutingModule { }
-
+

@@ -1,6 +1,8 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { AdminService } from '../../services/admin.service';
 import { SweetAlertService } from '../../services/sweetalert.service';
 import { TablePaginationComponent } from '../shared/table-pagination/table-pagination.component';
@@ -11,6 +13,7 @@ export interface DestinationFormModel {
   country_id: number | null;
   country: string;
   city: string;
+  image: string;
   weather: string;
   best_time_to_visit: string;
   description: string;
@@ -28,6 +31,7 @@ export class DestinationsComponent implements OnInit {
   loading = signal<boolean>(true);
   saving = signal<boolean>(false);
   deleting = signal<boolean>(false);
+  uploadingImage = signal<boolean>(false);
 
   searchQuery = signal<string>('');
   countryFilter = signal<string>('all');
@@ -75,7 +79,7 @@ export class DestinationsComponent implements OnInit {
     return list.slice(start, start + size);
   });
 
-  constructor(public adminService: AdminService, private swal: SweetAlertService) {}
+  constructor(public adminService: AdminService, private swal: SweetAlertService, private http: HttpClient) {}
 
   ngOnInit(): void {
     this.adminService.getCountries().subscribe();
@@ -103,6 +107,7 @@ export class DestinationsComponent implements OnInit {
       country_id: null,
       country: 'Pakistan',
       city: '',
+      image: '',
       weather: 'Alpine Cool (10°C - 24°C)',
       best_time_to_visit: 'April to October',
       description: '',
@@ -147,6 +152,7 @@ export class DestinationsComponent implements OnInit {
       country_id: dest.country_id || dest.country_model?.id || null,
       country: dest.country || 'Pakistan',
       city: dest.city || '',
+      image: dest.image || '',
       weather: dest.weather || '',
       best_time_to_visit: dest.best_time_to_visit || '',
       description: dest.description || '',
@@ -158,6 +164,30 @@ export class DestinationsComponent implements OnInit {
   closeFormModal(): void {
     this.formModalOpen.set(false);
     this.formError.set('');
+  }
+
+  onImageFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    this.uploadingImage.set(true);
+    this.http.post<{ success: boolean; data?: { url: string } }>(`${environment.apiUrl}/destinations/upload-image`, fd).subscribe({
+      next: res => {
+        this.uploadingImage.set(false);
+        if (res?.data?.url) {
+          this.formData.image = res.data.url;
+          this.showToast('Destination image uploaded!');
+        }
+        input.value = '';
+      },
+      error: err => {
+        this.uploadingImage.set(false);
+        this.showToast(err?.error?.message || 'Failed to upload image.', 'danger');
+        input.value = '';
+      },
+    });
   }
 
   submitForm(): void {
@@ -196,6 +226,7 @@ export class DestinationsComponent implements OnInit {
       country_id: this.formData.country_id,
       country: targetCountryName,
       city: cleanCity || null,
+      image: this.formData.image.trim() || null,
       weather: this.formData.weather.trim() || null,
       best_time_to_visit: this.formData.best_time_to_visit.trim() || null,
       description: this.formData.description.trim() || null,

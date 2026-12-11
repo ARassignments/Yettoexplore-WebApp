@@ -220,8 +220,28 @@
    <div [class]="mapOpen() ? 'container-fluid px-3 px-xl-4' : 'container container-1440'">
       <div class="togo-split-layout" [class.map-open]="mapOpen()">
 
-         <!-- Left Filter Sidebar (smoothly collapses when split-screen sticky map is open) -->
-         <div class="togo-split-sidebar">
+         <!-- Mobile / Tablet Filter Backdrop Overlay (Togo tour-filter-grid style) -->
+         <div class="togo-mobile-filter-overlay d-xl-none"
+              [class.opened]="mobileFilterOpen()"
+              (click)="closeMobileFilter()"></div>
+
+         <!-- Left Filter Sidebar (Desktop sidebar / Mobile-Tablet Togo slide-in filter-wrapper drawer) -->
+         <div class="togo-split-sidebar" [class.mobile-filter-opened]="mobileFilterOpen()">
+            <!-- Mobile Drawer Header -->
+            <div class="togo-mobile-filter-header d-xl-none">
+               <div class="d-flex align-items-center gap-2">
+                  <h5 class="m-0 fw-semibold">Filters</h5>
+                  <span *ngIf="activeFilterChips().length > 0" class="togo-mobile-filter-badge">
+                     {{ activeFilterChips().length }}
+                  </span>
+               </div>
+               <button type="button" class="togo-mobile-filter-close" (click)="closeMobileFilter()" aria-label="Close filters">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                     <path d="M6 6L18 18M6 18L18 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+               </button>
+            </div>
+
             <div class="togo-tour-sidebar mb-30">
 
                <!-- Price Range with Dual Handle Slider (Togo Template Style) -->
@@ -294,8 +314,98 @@
                   </div>
                </div>
 
-               <!-- Destinations -->
-               <div class="togo-tour-widget" *ngIf="destinations().length > 0">
+               <!-- Availability & Deals -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('availability')" style="cursor: pointer;">
+                     Availability &amp; Deals
+                     <span class="icon" [class.rotated]="!openWidgets()['availability']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['availability']">
+                     <ul>
+                        <li>
+                           <span class="togo-from-checkbox">
+                              <input id="filter-on-sale" type="checkbox" [checked]="onSaleOnly()" (change)="toggleOnSale()">
+                              <label for="filter-on-sale" class="fw-semibold" style="color: #fd4621;">Special Deals (% Off)</label>
+                           </span>
+                        </li>
+                        <li *ngFor="let st of statusOptions">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'status-' + st.key"
+                                     type="checkbox"
+                                     [checked]="selectedStatuses().includes(st.key)"
+                                     (change)="toggleStatusFilter(st.key)">
+                              <label [for]="'status-' + st.key">{{ st.label }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Countries (with Cascaded Multi-Select Destinations underneath selected Country) -->
+               <div class="togo-tour-widget" *ngIf="countries().length > 0">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('countries')" style="cursor: pointer;">
+                     Countries
+                     <span class="icon" [class.rotated]="!openWidgets()['countries']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['countries']">
+                     <ul>
+                        <li *ngFor="let c of visibleFilterItems(countries(), 'countries')">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'country-' + c.id"
+                                     type="checkbox"
+                                     [checked]="selectedCountries().includes(c.name)"
+                                     (change)="toggleCountryFilter(c.name)">
+                              <label [for]="'country-' + c.id" [class.fw-semibold]="selectedCountries().includes(c.name)">{{ c.name }}</label>
+                           </span>
+
+                           <!-- Cascaded Multi-Select Destinations directly under selected Country -->
+                           <ng-container *ngIf="selectedCountries().includes(c.name)">
+                              <div class="togo-cascade-dests" *ngIf="getDestinationsForCountry(c) as countryDests">
+                                 <ng-container *ngIf="countryDests.length > 0; else noCountryDests">
+                                    <ul>
+                                       <li *ngFor="let dest of visibleFilterItems(countryDests, 'country-dest-' + c.id)">
+                                          <span class="togo-from-checkbox">
+                                             <input [id]="'cdest-' + dest.id"
+                                                    type="checkbox"
+                                                    [checked]="selectedDestinationIds().includes(dest.id)"
+                                                    (change)="toggleDestination(dest.id)">
+                                             <label [for]="'cdest-' + dest.id">{{ dest.name }}</label>
+                                          </span>
+                                       </li>
+                                    </ul>
+                                    <button type="button"
+                                            *ngIf="countryDests.length > maxVisibleFilterItems"
+                                            class="togo-filter-view-all"
+                                            (click)="toggleExpandList('country-dest-' + c.id)">
+                                       {{ isListExpanded('country-dest-' + c.id) ? 'Show less' : 'View all (' + countryDests.length + ')' }}
+                                    </button>
+                                 </ng-container>
+                                 <ng-template #noCountryDests>
+                                    <span class="togo-cascade-empty">No destinations listed</span>
+                                 </ng-template>
+                              </div>
+                           </ng-container>
+                        </li>
+                     </ul>
+                     <button type="button"
+                             *ngIf="countries().length > maxVisibleFilterItems"
+                             class="togo-filter-view-all"
+                             (click)="toggleExpandList('countries')">
+                        {{ isListExpanded('countries') ? 'Show less' : 'View all (' + countries().length + ')' }}
+                     </button>
+                  </div>
+               </div>
+
+               <!-- Destinations (Shown standalone when no Country is selected; multi-select) -->
+               <div class="togo-tour-widget" *ngIf="selectedCountries().length === 0 && destinations().length > 0">
                   <h4 class="togo-tour-widget-title" (click)="toggleWidget('destinations')" style="cursor: pointer;">
                      Destinations
                      <span class="icon" [class.rotated]="!openWidgets()['destinations']">
@@ -306,7 +416,7 @@
                   </h4>
                   <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['destinations']">
                      <ul>
-                        <li *ngFor="let dest of destinations()">
+                        <li *ngFor="let dest of visibleFilterItems(destinations(), 'destinations')">
                            <span class="togo-from-checkbox">
                               <input [id]="'dest-' + dest.id"
                                      type="checkbox"
@@ -316,6 +426,12 @@
                            </span>
                         </li>
                      </ul>
+                     <button type="button"
+                             *ngIf="destinations().length > maxVisibleFilterItems"
+                             class="togo-filter-view-all"
+                             (click)="toggleExpandList('destinations')">
+                        {{ isListExpanded('destinations') ? 'Show less' : 'View all (' + destinations().length + ')' }}
+                     </button>
                   </div>
                </div>
 
@@ -331,7 +447,7 @@
                   </h4>
                   <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['styles']">
                      <ul>
-                        <li *ngFor="let cat of categories">
+                        <li *ngFor="let cat of visibleFilterItems(categories, 'styles')">
                            <span class="togo-from-checkbox">
                               <input [id]="'cat-' + cat"
                                      type="checkbox"
@@ -341,6 +457,68 @@
                            </span>
                         </li>
                      </ul>
+                     <button type="button"
+                             *ngIf="categories.length > maxVisibleFilterItems"
+                             class="togo-filter-view-all"
+                             (click)="toggleExpandList('styles')">
+                        {{ isListExpanded('styles') ? 'Show less' : 'View all (' + categories.length + ')' }}
+                     </button>
+                  </div>
+               </div>
+
+               <!-- Customer Rating -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('rating')" style="cursor: pointer;">
+                     Customer rating
+                     <span class="icon" [class.rotated]="!openWidgets()['rating']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['rating']">
+                     <ul>
+                        <li *ngFor="let r of ratingOptions">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'rating-' + r.value"
+                                     type="checkbox"
+                                     [checked]="minRating() === r.value"
+                                     (change)="selectMinRating(r.value)">
+                              <label [for]="'rating-' + r.value">{{ r.label }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Guide Language -->
+               <div class="togo-tour-widget">
+                  <h4 class="togo-tour-widget-title" (click)="toggleWidget('languages')" style="cursor: pointer;">
+                     Guide language
+                     <span class="icon" [class.rotated]="!openWidgets()['languages']">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" viewBox="0 0 14 8" fill="none">
+                           <path d="M12.75 6.75L6.75 0.75L0.75 6.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                     </span>
+                  </h4>
+                  <div class="togo-tour-widget-filter-checkbox inner_content" *ngIf="openWidgets()['languages']">
+                     <ul>
+                        <li *ngFor="let lang of visibleFilterItems(languageOptions, 'languages')">
+                           <span class="togo-from-checkbox">
+                              <input [id]="'lang-' + lang.key"
+                                     type="checkbox"
+                                     [checked]="selectedLanguages().includes(lang.key)"
+                                     (change)="toggleLanguageFilter(lang.key)">
+                              <label [for]="'lang-' + lang.key">{{ lang.label }}</label>
+                           </span>
+                        </li>
+                     </ul>
+                     <button type="button"
+                             *ngIf="languageOptions.length > maxVisibleFilterItems"
+                             class="togo-filter-view-all"
+                             (click)="toggleExpandList('languages')">
+                        {{ isListExpanded('languages') ? 'Show less' : 'View all (' + languageOptions.length + ')' }}
+                     </button>
                   </div>
                </div>
 
@@ -395,6 +573,16 @@
                </div>
 
             </div>
+
+            <!-- Mobile Drawer Sticky Footer -->
+            <div class="togo-mobile-filter-footer d-xl-none">
+               <button *ngIf="hasActiveFilters()" type="button" class="togo-mobile-filter-clear" (click)="resetFilters()">
+                  Clear all
+               </button>
+               <button type="button" class="togo-mobile-filter-apply" (click)="closeMobileFilter()">
+                  Show {{ totalItems() }} {{ totalItems() === 1 ? 'tour' : 'tours' }}
+               </button>
+            </div>
          </div>
 
          <!-- Main Column: Tours Grid/List (smoothly resizes when map opens/closes) -->
@@ -403,16 +591,31 @@
 
                <!-- Top Bar -->
                <div class="togo-tour-grid-top-bar d-flex align-items-center justify-content-between flex-wrap gap-3 mb-30">
-                  <div class="togo-tour-grid-filter-clear">
-                     <i>
-                        <ng-container *ngIf="totalItems() > 0; else zeroCount">
-                           Showing {{ meta().from }}&ndash;{{ meta().to }} of {{ totalItems() }} {{ totalItems() === 1 ? 'tour' : 'tours' }}
-                        </ng-container>
-                        <ng-template #zeroCount>0 tours found</ng-template>
-                        <a *ngIf="hasActiveFilters()" class="line-border ms-2" href="javascript:void(0);" (click)="resetFilters()">
-                           <span>Clear filter</span>
-                        </a>
-                     </i>
+                  <div class="togo-tour-grid-select-left d-flex align-items-center flex-wrap gap-2">
+                     <!-- Mobile / Tablet Filter Trigger Pill (Togo tour-filter-grid style) -->
+                     <div class="togo-tour-filter-btn d-xl-none">
+                        <span class="yte-filter-open-btn" (click)="openMobileFilter($event)">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                              <path d="M3 4.66669H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M4.66797 8H11.3346" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M6.66797 11.3333H9.33464" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           </svg>
+                           Filter
+                           <em *ngIf="activeFilterChips().length > 0" class="togo-filter-btn-count">{{ activeFilterChips().length }}</em>
+                        </span>
+                     </div>
+
+                     <div class="togo-tour-grid-filter-clear">
+                        <i>
+                           <ng-container *ngIf="totalItems() > 0; else zeroCount">
+                              Showing {{ meta().from }}&ndash;{{ meta().to }} of {{ totalItems() }} {{ totalItems() === 1 ? 'tour' : 'tours' }}
+                           </ng-container>
+                           <ng-template #zeroCount>0 tours found</ng-template>
+                           <a *ngIf="hasActiveFilters() && activeFilterChips().length === 0" class="line-border ms-2" href="javascript:void(0);" (click)="resetFilters()">
+                              <span>Clear filter</span>
+                           </a>
+                        </i>
+                     </div>
                   </div>
 
                   <div class="d-flex align-items-center gap-3 flex-wrap">
@@ -477,10 +680,54 @@
                   </div>
                </div>
 
-               <!-- Loading State -->
-               <div *ngIf="isLoading()" class="text-center py-5">
-                  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-                  <p class="text-muted mt-3">Loading tour packages...</p>
+               <!-- Active Filter Chips Bar -->
+               <div *ngIf="activeFilterChips().length > 0" class="togo-active-chips mb-20">
+                  <span *ngFor="let chip of activeFilterChips()" class="togo-filter-chip">
+                     <span>{{ chip.label }}</span>
+                     <button type="button" class="togo-chip-x" (click)="chip.onRemove()" aria-label="Remove filter">&times;</button>
+                  </span>
+                  <button type="button" class="togo-chip-clear" (click)="resetFilters()">Clear all</button>
+               </div>
+
+               <!-- Shimmer Skeleton Loading State -->
+               <div *ngIf="isLoading()">
+                  <!-- Grid Shimmer Skeletons -->
+                  <div *ngIf="viewMode() === 'grid'" class="row">
+                     <div *ngFor="let sk of [1, 2, 3, 4, 5, 6]" [class]="mapOpen() ? 'col-lg-6 col-md-6' : 'col-lg-4 col-md-6'">
+                        <div class="togo-skel-card mb-24">
+                           <div class="togo-shimmer togo-skel-thumb"></div>
+                           <div class="togo-skel-body">
+                              <div class="togo-shimmer togo-skel-line w-45 mb-10"></div>
+                              <div class="togo-shimmer togo-skel-line togo-skel-title w-90 mb-8"></div>
+                              <div class="togo-shimmer togo-skel-line togo-skel-title w-65 mb-14"></div>
+                              <div class="togo-shimmer togo-skel-line w-55 mb-16"></div>
+                              <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                 <div class="togo-shimmer togo-skel-line w-40"></div>
+                                 <div class="togo-shimmer togo-skel-circle"></div>
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+
+                  <!-- List Shimmer Skeletons -->
+                  <div *ngIf="viewMode() === 'list'" class="d-flex flex-column gap-3">
+                     <div *ngFor="let sk of [1, 2, 3, 4]" class="togo-skel-list-card">
+                        <div class="togo-shimmer togo-skel-list-thumb"></div>
+                        <div class="togo-skel-list-mid">
+                           <div class="togo-shimmer togo-skel-line w-35 mb-10"></div>
+                           <div class="togo-shimmer togo-skel-line togo-skel-title w-80 mb-10"></div>
+                           <div class="togo-shimmer togo-skel-line w-50 mb-12"></div>
+                           <div class="togo-shimmer togo-skel-line w-95 mb-6"></div>
+                           <div class="togo-shimmer togo-skel-line w-70"></div>
+                        </div>
+                        <div class="togo-skel-list-right">
+                           <div class="togo-shimmer togo-skel-line w-70 mb-12"></div>
+                           <div class="togo-shimmer togo-skel-pill mb-8"></div>
+                           <div class="togo-shimmer togo-skel-pill"></div>
+                        </div>
+                     </div>
+                  </div>
                </div>
 
                <!-- Empty State -->
@@ -496,7 +743,9 @@
                <div *ngIf="!isLoading() && tours().length > 0 && viewMode() === 'grid'" class="togo-tour-grid-item-box">
                   <div class="row">
                      <div *ngFor="let tour of tours()" [class]="mapOpen() ? 'col-lg-6 col-md-6' : 'col-lg-4 col-md-6'">
-                        <div class="togo-tour-card style-9 mb-24" [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id">
+                        <div class="togo-tour-card style-9 mb-24"
+                             [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id"
+                             [class.is-discontinued]="tour.status === 'discontinued'">
 
                            <!-- Card Thumbnail with Togo Swiper Slider (No anchor wrapper) -->
                            <div class="togo-tour-2-card-thumb p-relative mb-20">
@@ -515,14 +764,14 @@
                                     </div>
                                  </div>
 
-                                 <button type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
+                                 <button *ngIf="imgs.length > 1" type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
                                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.75 11.25L4.5 7L8.75 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                  </button>
-                                 <button type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
+                                 <button *ngIf="imgs.length > 1" type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
                                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5.25 11.25L9.5 7L5.25 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                  </button>
 
-                                 <div class="togo-slide-dots">
+                                 <div *ngIf="imgs.length > 1" class="togo-slide-dots">
                                     <button type="button"
                                             *ngFor="let img of imgs; let idx = index"
                                             class="togo-slide-dot"
@@ -533,9 +782,30 @@
                                  </div>
                               </div>
 
-                              <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeGrid">
-                                 <span>{{ discountPercent(tour) }}% off</span>
+                              <div *ngIf="tour.status === 'discontinued'" class="togo-discontinued-ribbon">
+                                 <span>Discontinued</span>
                               </div>
+
+                              <div *ngIf="tour.status === 'coming_soon'" class="togo-coming-countdown">
+                                 <span class="togo-cc-label">Launches in</span>
+                                 <span class="togo-cc-time">{{ getCountdownText(tour) }}</span>
+                              </div>
+
+                              <ng-container *ngIf="tour.status !== 'discontinued'">
+                                 <div class="togo-tour-card-offer" *ngIf="tour.status === 'coming_soon'; else soldOutOrOfferGrid">
+                                    <span style="background: #4f46e5; color: #ffffff;">Coming Soon</span>
+                                 </div>
+                                 <ng-template #soldOutOrOfferGrid>
+                                    <div class="togo-tour-card-offer" *ngIf="tour.status === 'sold_out'; else offerOrFeaturedGrid">
+                                       <span style="background: #111827; color: #ffffff;">Sold Out</span>
+                                    </div>
+                                    <ng-template #offerOrFeaturedGrid>
+                                       <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeGrid">
+                                          <span>{{ discountPercent(tour) }}% off</span>
+                                       </div>
+                                    </ng-template>
+                                 </ng-template>
+                              </ng-container>
                               <ng-template #featuredBadgeGrid>
                                  <div class="togo-tour-card-sell" *ngIf="tour.is_featured">
                                     <span>
@@ -637,7 +907,10 @@
                <div *ngIf="!isLoading() && tours().length > 0 && viewMode() === 'list'" class="togo-tour-grid-item-box">
                   <div class="row">
                      <div class="col-lg-12">
-                        <div *ngFor="let tour of tours()" class="togo-tour-card style-list list-filter mb-24" [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id">
+                        <div *ngFor="let tour of tours()"
+                             class="togo-tour-card style-list list-filter mb-24"
+                             [class.togo-map-selected]="mapOpen() && activeMapTour()?.id === tour.id"
+                             [class.is-discontinued]="tour.status === 'discontinued'">
                            <div class="togo-tour-list-left">
                               <div class="togo-tour-2-card-thumb p-relative">
                                  <div class="togo-card-slider togo-list-slider"
@@ -655,14 +928,14 @@
                                        </div>
                                     </div>
 
-                                    <button type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
+                                    <button *ngIf="imgs.length > 1" type="button" class="togo-slide-nav prev" (click)="prevSlide(tour, $event)" aria-label="Previous photo">
                                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.75 11.25L4.5 7L8.75 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                     </button>
-                                    <button type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
+                                    <button *ngIf="imgs.length > 1" type="button" class="togo-slide-nav next" (click)="nextSlide(tour, $event)" aria-label="Next photo">
                                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5.25 11.25L9.5 7L5.25 2.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                     </button>
 
-                                    <div class="togo-slide-dots">
+                                    <div *ngIf="imgs.length > 1" class="togo-slide-dots">
                                        <button type="button"
                                                *ngFor="let img of imgs; let idx = index"
                                                class="togo-slide-dot"
@@ -673,9 +946,30 @@
                                     </div>
                                  </div>
 
-                                 <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeList">
-                                    <span>{{ discountPercent(tour) }}% off</span>
+                                 <div *ngIf="tour.status === 'discontinued'" class="togo-discontinued-ribbon">
+                                    <span>Discontinued</span>
                                  </div>
+
+                                 <div *ngIf="tour.status === 'coming_soon'" class="togo-coming-countdown">
+                                    <span class="togo-cc-label">Launches in</span>
+                                    <span class="togo-cc-time">{{ getCountdownText(tour) }}</span>
+                                 </div>
+
+                                 <ng-container *ngIf="tour.status !== 'discontinued'">
+                                    <div class="togo-tour-card-offer" *ngIf="tour.status === 'coming_soon'; else soldOutOrOfferList">
+                                       <span style="background: #4f46e5; color: #ffffff;">Coming Soon</span>
+                                    </div>
+                                    <ng-template #soldOutOrOfferList>
+                                       <div class="togo-tour-card-offer" *ngIf="tour.status === 'sold_out'; else offerOrFeaturedList">
+                                          <span style="background: #111827; color: #ffffff;">Sold Out</span>
+                                       </div>
+                                       <ng-template #offerOrFeaturedList>
+                                          <div class="togo-tour-card-offer" *ngIf="discountPercent(tour) > 0; else featuredBadgeList">
+                                             <span>{{ discountPercent(tour) }}% off</span>
+                                          </div>
+                                       </ng-template>
+                                    </ng-template>
+                                 </ng-container>
                                  <ng-template #featuredBadgeList>
                                     <div class="togo-tour-card-sell" *ngIf="tour.is_featured">
                                        <span>

@@ -30,6 +30,11 @@ export interface TourQueryParams extends TourFilterParams {
   difficulties?: string;
   durations?: string;
   guests?: number;
+  statuses?: string;
+  countries?: string;
+  on_sale?: boolean;
+  min_rating?: number;
+  languages?: string;
 }
 
 interface CacheEntry<T> {

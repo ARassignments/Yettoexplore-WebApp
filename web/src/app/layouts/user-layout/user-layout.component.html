@@ -32,12 +32,12 @@
 </div> -->
 <!-- Loader End -->
 
-<!-- ─── Initial Template Loader (first load) ─── -->
+<!-- â”€â”€â”€ Initial Template Loader (first load) â”€â”€â”€ -->
 <div [hidden]="isReady" id="global-loader">
   <div class="whirly-loader"></div>
 </div>
 
-<!-- ─── Route Change Preloader ─── -->
+<!-- â”€â”€â”€ Route Change Preloader â”€â”€â”€ -->
 <div [hidden]="!isNavigating" id="global-loader">
   <div class="whirly-loader"></div>
 </div>
@@ -238,18 +238,18 @@
       </div>
       <div class="container-fluid p-0 navbar-container">
         <div class="togo-header-wrapper">
-          <div class="row align-items-center">
-            <div class="col-xl-3 col-lg-6 col-6">
+          <div class="row align-items-center yte-header-row">
+            <div class="col-xl-3 col-lg-5 col-6">
               <div class="togo-header-logo">
                 <a routerLink="">
                   <span class="logoContainer">
-                    <img width="180" src="assets/user/img/logo/logo-light.png" alt="">
-                    <img width="180" src="assets/user/img/logo/logo-dark.png" alt="">
+                    <img width="165" src="assets/user/img/logo/logo-light.png" alt="">
+                    <img width="165" src="assets/user/img/logo/logo-dark.png" alt="">
                   </span>
                 </a>
               </div>
             </div>
-            <div class="col-xl-6 d-none d-xl-block">
+            <div class="col-xl-5 d-none d-xl-block yte-header-nav-col">
               <div class="togo-header-style-2 text-center">
                 <div class="togo-header-menu togo-header-submenu">
                   <nav class="togo-mobile-menu">
@@ -261,14 +261,22 @@
                         <a routerLink="/about">About</a>
                       </li>
                       <li class="togo-dropdown p-static">
-                        <a href="city-details-1.html">Destinations</a>
+                        <a routerLink="/tours">Destinations</a>
                         <div class="togo-megamenu mobile-slide">
                           <div class="row">
                             <div class="col-xl-3">
                               <div class="togo-megamenu-nav">
-                                <ul>
-                                  <li class="active">
-                                    <a href="#">Top destinations
+                                <!-- Shimmer for Left Country Tabs -->
+                                <ul *ngIf="megaDestinationsLoading">
+                                  <li *ngFor="let sk of [1, 2, 3, 4, 5]" class="mb-3">
+                                    <div class="yte-mega-shimmer" style="height: 16px; width: 75%;"></div>
+                                  </li>
+                                </ul>
+
+                                <!-- Live Countries with Available Tours -->
+                                <ul *ngIf="!megaDestinationsLoading">
+                                  <li [class.active]="activeMegaCountry === 'all'">
+                                    <a href="javascript:void(0);" (mouseenter)="selectMegaCountry('all')" (click)="selectMegaCountry('all', $event)">Top destinations
                                       <span>
                                         <svg aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"
                                           fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -278,41 +286,8 @@
                                       </span>
                                     </a>
                                   </li>
-                                  <li>
-                                    <a href="#">France
-                                      <span>
-                                        <svg aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"
-                                          fill="none" xmlns="http://www.w3.org/2000/svg">
-                                          <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="1.5"
-                                            stroke-linecap="round" stroke-linejoin="round"></path>
-                                        </svg>
-                                      </span>
-                                    </a>
-                                  </li>
-                                  <li>
-                                    <a href="#">Thailand
-                                      <span>
-                                        <svg aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"
-                                          fill="none" xmlns="http://www.w3.org/2000/svg">
-                                          <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="1.5"
-                                            stroke-linecap="round" stroke-linejoin="round"></path>
-                                        </svg>
-                                      </span>
-                                    </a>
-                                  </li>
-                                  <li>
-                                    <a href="#">United Kingdom
-                                      <span>
-                                        <svg aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"
-                                          fill="none" xmlns="http://www.w3.org/2000/svg">
-                                          <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="1.5"
-                                            stroke-linecap="round" stroke-linejoin="round"></path>
-                                        </svg>
-                                      </span>
-                                    </a>
-                                  </li>
-                                  <li>
-                                    <a href="#">United States
+                                  <li *ngFor="let country of megaCountries" [class.active]="activeMegaCountry === country">
+                                    <a href="javascript:void(0);" (mouseenter)="selectMegaCountry(country)" (click)="selectMegaCountry(country, $event)">{{ country }}
                                       <span>
                                         <svg aria-hidden="true" role="img" focusable="false" viewBox="0 0 24 24"
                                           fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -324,7 +299,7 @@
                                   </li>
                                 </ul>
                                 <div class="togo-megamenu-show d-none d-xl-block">
-                                  <a class="togo-tour-btn line-border" href="city-details-1.html">
+                                  <a class="togo-tour-btn line-border" routerLink="/tours">
                                     <span>View all</span>
                                   </a>
                                 </div>
@@ -332,228 +307,48 @@
                             </div>
                             <div class="col-xl-6">
                               <div class="togo-megamenu-destination">
-                                <div class="togo-megamenu-destination-wrap">
-                                  <span class="togo-megamenu-destination-title">Top destinations in
-                                    Countries</span>
-                                  <div class="row">
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-1.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-1.html">Ha Noi</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-3.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Ho Chi Minh</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-5.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Hue</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-2.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Hoi An</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-4.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Da Nang</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-6.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-1.html">Ha Long Bay</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div class="togo-megamenu-show d-none d-xl-block">
-                                    <a class="togo-tour-btn line-border" href="city-details-1.html">
-                                      <span>View all</span>
-                                    </a>
-                                  </div>
-                                </div>
-                                <div class="togo-megamenu-destination-wrap">
-                                  <span class="togo-megamenu-destination-title">Top destinations in France</span>
-                                  <div class="row">
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-1.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-1.html">Ha Noi</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-3.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Ho Chi Minh</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-5.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Hue</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-2.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Hoi An</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div class="togo-megamenu-show d-none d-xl-block">
-                                    <a class="togo-tour-btn line-border" href="city-details-1.html">
-                                      <span>View all</span>
-                                    </a>
-                                  </div>
-                                </div>
-                                <div class="togo-megamenu-destination-wrap">
-                                  <span class="togo-megamenu-destination-title">Top destinations in Thailand
+                                <div class="togo-megamenu-destination-wrap yte-mega-dest-wrap">
+                                  <span class="togo-megamenu-destination-title">
+                                    {{ activeMegaCountry === 'all' ? 'Top destinations with available tours' : ('Top destinations in ' + activeMegaCountry) }}
                                   </span>
-                                  <div class="row">
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-1.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-1.html">Ha Noi</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-3.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Ho Chi Minh</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-2.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Hoi An</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-5.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Hue</a>
+
+                                  <!-- Shimmer Loading Skeletons -->
+                                  <div *ngIf="megaDestinationsLoading" class="row">
+                                    <div class="col-xl-6 mb-20" *ngFor="let sk of [1, 2, 3, 4, 5, 6]">
+                                      <div class="d-flex align-items-center gap-3">
+                                        <div class="yte-mega-shimmer flex-shrink-0" style="width: 52px; height: 52px; border-radius: 50%;"></div>
+                                        <div class="flex-grow-1">
+                                          <div class="yte-mega-shimmer mb-2" style="height: 14px; width: 70%;"></div>
+                                          <div class="yte-mega-shimmer" style="height: 11px; width: 42%;"></div>
                                         </div>
                                       </div>
                                     </div>
                                   </div>
+
+                                  <!-- Empty State -->
+                                  <div *ngIf="!megaDestinationsLoading && displayedMegaDestinations.length === 0" class="py-4 text-muted fs-14">
+                                    No destinations with active tours yet.
+                                  </div>
+
+                                  <!-- Live Destinations Grid -->
+                                  <div *ngIf="!megaDestinationsLoading && displayedMegaDestinations.length > 0" class="row">
+                                    <div class="col-xl-6" *ngFor="let dest of displayedMegaDestinations">
+                                      <div class="togo-megamenu-destination-item mb-20">
+                                        <div class="togo-megamenu-destination-thumb">
+                                          <img [src]="dest.preview_image || 'assets/user/img/explor/megamenu/thumb-1.jpg'"
+                                               [alt]="dest.name"
+                                               class="yte-mega-thumb-img">
+                                        </div>
+                                        <div class="togo-megamenu-destination-content">
+                                          <a [routerLink]="['/tours']" [queryParams]="{ destination_id: dest.id }">{{ dest.name }}</a>
+                                          <span class="yte-mega-count">{{ dest.tours_count }} {{ dest.tours_count === 1 ? 'Tour' : 'Tours' }}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+
                                   <div class="togo-megamenu-show d-none d-xl-block">
-                                    <a class="togo-tour-btn line-border" href="city-details-1.html">
-                                      <span>View all</span>
-                                    </a>
-                                  </div>
-                                </div>
-                                <div class="togo-megamenu-destination-wrap">
-                                  <span class="togo-megamenu-destination-title">Top destinations in United
-                                    Kingdom</span>
-                                  <div class="row">
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-1.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Ha Noi</a>
-                                        </div>
-                                      </div>
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-3.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Ho Chi Minh</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-2.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-1.html">Hoi An</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div class="togo-megamenu-show d-none d-xl-block">
-                                    <a class="togo-tour-btn line-border" href="city-details-1.html">
-                                      <span>View all</span>
-                                    </a>
-                                  </div>
-                                </div>
-                                <div class="togo-megamenu-destination-wrap">
-                                  <span class="togo-megamenu-destination-title">Top destinations in United
-                                    States</span>
-                                  <div class="row">
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-1.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-2.html">Ha Noi</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div class="col-xl-6">
-                                      <div class="togo-megamenu-destination-item mb-20">
-                                        <div class="togo-megamenu-destination-thumb">
-                                          <img src="assets/user/img/explor/megamenu/thumb-2.jpg" alt="">
-                                        </div>
-                                        <div class="togo-megamenu-destination-content">
-                                          <a href="city-details-3.html">Hoi An</a>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div class="togo-megamenu-show d-none d-xl-block">
-                                    <a class="togo-tour-btn line-border" href="city-details-1.html">
+                                    <a class="togo-tour-btn line-border" routerLink="/tours">
                                       <span>View all</span>
                                     </a>
                                   </div>
@@ -562,10 +357,10 @@
                             </div>
                             <div class="col-xl-3">
                               <div class="togo-megamenu-banner"
-                                data-background="assets/user/img/banner/home-10/megamenu-1.jpg">
-                                <h4 class="togo-megamenu-banner-title">Togo <br> Travel Booking <br> Html</h4>
-                                <p>The most complete Tour Management System</p>
-                                <a class="togo-btn-primary" href="contact.html">Get it now</a>
+                                style="background-image: url('assets/user/img/banner/home-10/megamenu-1.jpg'); background-size: cover; background-position: center;">
+                                <h4 class="togo-megamenu-banner-title">Explore <br> Curated Tours <br> Worldwide</h4>
+                                <p>Handpicked packages &amp; instant QR passes</p>
+                                <a class="togo-btn-primary" routerLink="/tours">Explore Tours</a>
                               </div>
                             </div>
                           </div>
@@ -588,8 +383,25 @@
                 </div>
               </div>
             </div>
-            <div class="col-xl-3 col-lg-6 col-6">
-              <div class="togo-header-2-right d-flex align-items-center justify-content-end">
+            <div class="col-xl-4 col-lg-7 col-6">
+              <div class="togo-header-2-right d-flex align-items-center justify-content-end flex-nowrap">
+                <div class="togo-header-2-cart me-2">
+                  <a routerLink="/wishlist" class="togo-header-2-cart-btn text-decoration-none position-relative" title="Saved Tours">
+                    <span>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"
+                           [attr.fill]="wishlist.wishlistCount() > 0 ? '#FD4621' : 'none'">
+                        <path d="M7.10417 3.20831C4.69943 3.20831 2.75 5.27958 2.75 7.83461C2.75 12.9479 11 18.7916 11 18.7916C11 18.7916 19.25 12.9479 19.25 7.83461C19.25 4.66925 17.3006 3.20831 14.8958 3.20831C13.1908 3.20831 11.7147 4.24958 11 5.76627C10.2853 4.24958 8.8092 3.20831 7.10417 3.20831Z"
+                              [attr.stroke]="wishlist.wishlistCount() > 0 ? '#FD4621' : 'currentColor'"
+                              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </span>
+                    <span *ngIf="wishlist.wishlistCount() > 0"
+                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+                          style="background: #FD4621; color: #fff; font-size: 10px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;">
+                      {{ wishlist.wishlistCount() }}
+                    </span>
+                  </a>
+                </div>
                 <div class="togo-header-2-cart">
                   <a routerLink="/my-bookings" class="togo-header-2-cart-btn text-decoration-none" title="My Bookings">
                     <span>
@@ -604,12 +416,12 @@
                 </div>
 
                 <!-- Logged Out: Show Sign In button -->
-                <div *ngIf="!auth.isAuthenticated()" class="togo-header-btn-box ml-15">
-                  <a routerLink="/auth" class="togo-btn-primary hvrWobbleHorizontal d-inline-flex align-items-center" style="padding: 9px 20px; font-size: 14px; border-radius: 50px;">
-                    <span>
-                      <i class="hgi hgi-stroke hgi-rounded hgi-login-01 me-1"></i>
-                    </span>
-                    Sign In
+                <div *ngIf="!auth.isAuthenticated()" class="togo-header-btn-box ms-3 flex-shrink-0">
+                  <a routerLink="/auth"
+                     class="togo-btn-primary hvrWobbleHorizontal d-inline-flex align-items-center gap-1"
+                     style="padding: 9px 18px; font-size: 13.5px; line-height: 1.2; border-radius: 50px; white-space: nowrap;">
+                    <i class="hgi hgi-stroke hgi-rounded hgi-login-01"></i>
+                    <span>Sign In</span>
                   </a>
                 </div>
 
@@ -639,6 +451,9 @@
                       <a routerLink="/my-bookings" routerLinkActive="active">
                         <i class="hgi hgi-stroke hgi-rounded hgi-ticket-02 me-2 text-primary"></i> My Reservations
                       </a>
+                      <a routerLink="/wishlist" routerLinkActive="active">
+                        <i class="hgi hgi-stroke hgi-rounded hgi-favourite me-2 text-danger"></i> Saved Tours ({{ wishlist.wishlistCount() }})
+                      </a>
                       <a routerLink="/tours">
                         <i class="hgi hgi-stroke hgi-rounded hgi-compass-01 me-2 text-primary"></i> Explore Tours
                       </a>
@@ -648,16 +463,18 @@
                     </div>
                   </div>
                 </div>
-                <div class="togo-header-btn-box ml-20 d-none d-md-block">
-                  <a href="tel:+60321100689" class="togo-btn-primary hvrWobbleHorizontal">
-                    <span>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <div class="togo-header-btn-box ms-2 flex-shrink-0 d-none d-md-block">
+                  <a href="tel:+60321100689"
+                     class="togo-btn-primary hvrWobbleHorizontal d-inline-flex align-items-center gap-1"
+                     style="padding: 9px 16px; font-size: 13.5px; line-height: 1.2; border-radius: 50px; white-space: nowrap;">
+                    <span class="d-inline-flex align-items-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 16 16" fill="none">
                         <path
                           d="M10.7 9.8911C8.90374 11.7816 4.32186 7.24088 6.12496 5.34315C7.22586 4.18447 5.98222 2.8603 5.29385 1.887C4.00193 0.0603317 1.16578 2.58231 1.25192 4.18658C1.52355 9.24564 6.99616 15.241 12.2956 14.718C13.9535 14.5545 15.8584 11.5604 13.9567 10.4661C13.0059 9.91899 11.7007 8.83789 10.7 9.8911Z"
                           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                     </span>
-                    (+60) 32110 0689
+                    <span>(+60) 32110 0689</span>
                   </a>
                 </div>
                 <div class="togo-header-bar ml-20 d-xl-none">
@@ -888,7 +705,7 @@
               <div class="row align-items-center">
                 <div class="col-6">
                   <div class="togo-footer-copyright-text">
-                    <p><a target="_blank" routerLink="">Yettoexplore</a> © 2026 all
+                    <p><a target="_blank" routerLink="">Yettoexplore</a> Â© 2026 all
                       right reserved.</p>
                   </div>
                 </div>
@@ -1022,6 +839,76 @@
           </div>
         </div>
     </div>
+  </div>
+
+  <!-- Floating Bottom-Left WhatsApp Chat Box (+60173992201) -->
+  <div *ngIf="!isAuthPage" class="yte-wa-widget" [class.is-open]="whatsappOpen">
+    <div class="yte-wa-popup" [class.open]="whatsappOpen" role="dialog" aria-label="WhatsApp Chat">
+      <div class="yte-wa-header">
+        <div class="yte-wa-header-info">
+          <div class="yte-wa-avatar">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 3C8.82 3 3 8.82 3 16C3 18.49 3.7 20.82 4.92 22.8L3.25 28.75L9.38 27.14C11.29 28.25 13.57 29 16 29C23.18 29 29 23.18 29 16C29 8.82 23.18 3 16 3Z" fill="#ffffff"/>
+              <path d="M22.58 19.68C22.29 20.49 20.9 21.23 20.23 21.33C19.63 21.42 18.87 21.46 18.03 21.19C17.52 21.03 16.87 20.81 16.04 20.45C12.53 18.93 10.24 15.38 10.06 15.14C9.89 14.91 8.63 13.24 8.63 11.51C8.63 9.79 9.53 8.94 9.85 8.59C10.17 8.24 10.55 8.15 10.78 8.15C11.02 8.15 11.25 8.16 11.46 8.17C11.68 8.18 11.97 8.08 12.26 8.78C12.55 9.48 13.25 11.2 13.34 11.38C13.43 11.55 13.49 11.76 13.37 11.99C13.25 12.23 13.19 12.37 13.02 12.58C12.84 12.78 12.65 13.03 12.49 13.19C12.32 13.36 12.14 13.55 12.34 13.9C12.54 14.25 13.24 15.39 14.28 16.32C15.61 17.51 16.73 17.88 17.08 18.06C17.43 18.23 17.64 18.2 17.84 17.97C18.05 17.74 18.72 16.95 18.95 16.6C19.19 16.25 19.42 16.31 19.74 16.43C20.06 16.54 21.79 17.39 22.14 17.57C22.49 17.74 22.72 17.83 22.81 17.98C22.9 18.12 22.9 18.87 22.58 19.68Z" fill="#25D366"/>
+            </svg>
+            <span class="yte-wa-online-dot"></span>
+          </div>
+          <div>
+            <div class="yte-wa-title">Yet To Explore</div>
+            <div class="yte-wa-subtitle">Typically replies within minutes</div>
+          </div>
+        </div>
+        <button type="button" class="yte-wa-close" (click)="closeWhatsappChat()" aria-label="Close WhatsApp chat">
+          &times;
+        </button>
+      </div>
+
+      <div class="yte-wa-body">
+        <div class="yte-wa-bubble">
+          <div class="yte-wa-bubble-sender">Support Team</div>
+          <p class="m-0">Hi there! Welcome to <strong>Yet To Explore</strong>. How can we help you plan your next adventure?</p>
+          <span class="yte-wa-bubble-time">+60 17-399 2201</span>
+        </div>
+
+        <div class="yte-wa-quick-list">
+          <button type="button"
+                  *ngFor="let prompt of whatsappQuickPrompts"
+                  class="yte-wa-quick-chip"
+                  (click)="sendWhatsappMessage(prompt)">
+            {{ prompt }}
+          </button>
+        </div>
+      </div>
+
+      <form class="yte-wa-footer" (ngSubmit)="sendWhatsappMessage()">
+        <input type="text"
+               name="whatsappMessage"
+               [(ngModel)]="whatsappMessage"
+               placeholder="Type a message..."
+               autocomplete="off"
+               class="yte-wa-input" />
+        <button type="submit" class="yte-wa-send" aria-label="Send message on WhatsApp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <button type="button"
+            class="yte-wa-fab"
+            [class.is-open]="whatsappOpen"
+            (click)="toggleWhatsappChat()"
+            aria-label="Chat on WhatsApp">
+      <svg *ngIf="!whatsappOpen" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 3C8.82 3 3 8.82 3 16C3 18.49 3.7 20.82 4.92 22.8L3.25 28.75L9.38 27.14C11.29 28.25 13.57 29 16 29C23.18 29 29 23.18 29 16C29 8.82 23.18 3 16 3Z" fill="currentColor"/>
+        <path d="M22.58 19.68C22.29 20.49 20.9 21.23 20.23 21.33C19.63 21.42 18.87 21.46 18.03 21.19C17.52 21.03 16.87 20.81 16.04 20.45C12.53 18.93 10.24 15.38 10.06 15.14C9.89 14.91 8.63 13.24 8.63 11.51C8.63 9.79 9.53 8.94 9.85 8.59C10.17 8.24 10.55 8.15 10.78 8.15C11.02 8.15 11.25 8.16 11.46 8.17C11.68 8.18 11.97 8.08 12.26 8.78C12.55 9.48 13.25 11.2 13.34 11.38C13.43 11.55 13.49 11.76 13.37 11.99C13.25 12.23 13.19 12.37 13.02 12.58C12.84 12.78 12.65 13.03 12.49 13.19C12.32 13.36 12.14 13.55 12.34 13.9C12.54 14.25 13.24 15.39 14.28 16.32C15.61 17.51 16.73 17.88 17.08 18.06C17.43 18.23 17.64 18.2 17.84 17.97C18.05 17.74 18.72 16.95 18.95 16.6C19.19 16.25 19.42 16.31 19.74 16.43C20.06 16.54 21.79 17.39 22.14 17.57C22.49 17.74 22.72 17.83 22.81 17.98C22.9 18.12 22.9 18.87 22.58 19.68Z" fill="#25D366"/>
+      </svg>
+      <svg *ngIf="whatsappOpen" width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 6L18 18M6 18L18 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
   </div>
 
   <label *ngIf="!isAuthPage" for="bookContainerToggler" class="searchContainerBtn">

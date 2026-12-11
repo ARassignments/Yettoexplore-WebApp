@@ -213,6 +213,38 @@ class DestinationController extends Controller
     }
 
     /**
+     * Direct image upload for Destinations (stored in public/uploads/destinations for cPanel compatibility).
+     */
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !$user->canManageAgency()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized action'], 403);
+        }
+
+        $request->validate([
+            'file' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $filename = 'dest_' . Str::lower(Str::random(10)) . '_' . time() . '.' . $ext;
+        $dir = public_path('uploads/destinations');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $file->move($dir, $filename);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Destination image uploaded successfully.',
+            'data' => [
+                'url' => url('uploads/destinations/' . $filename),
+            ],
+        ]);
+    }
+
+    /**
      * Delete a destination.
      */
     public function destroy(Request $request, int $id): JsonResponse

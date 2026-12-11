@@ -30,15 +30,23 @@ class Tour extends Model
         'gallery',
         'overview',
         'highlights',
+        'show_highlights',
         'inclusions',
         'exclusions',
+        'cancellation_policy',
+        'show_cancellation_policy',
+        'faqs',
+        'show_faqs',
         'extra_services',
         'package_options',
         'meeting_point',
+        'live_guide',
+        'mobile_ticket',
         'rating',
         'reviews_count',
         'is_featured',
         'status',
+        'launch_at',
     ];
 
     protected function casts(): array
@@ -53,12 +61,17 @@ class Tour extends Model
             'exclusions' => 'array',
             'extra_services' => 'array',
             'package_options' => 'array',
+            'show_highlights' => 'boolean',
+            'show_cancellation_policy' => 'boolean',
+            'faqs' => 'array',
+            'show_faqs' => 'boolean',
             'is_featured' => 'boolean',
             'duration_days' => 'integer',
             'duration_nights' => 'integer',
             'group_size_min' => 'integer',
             'group_size_max' => 'integer',
             'reviews_count' => 'integer',
+            'launch_at' => 'datetime',
         ];
     }
 

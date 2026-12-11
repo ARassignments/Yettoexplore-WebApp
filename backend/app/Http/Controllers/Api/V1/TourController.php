@@ -35,6 +35,11 @@ class TourController extends Controller
             || $request->filled('max_price')
             || $request->filled('min_price')
             || $request->filled('guests')
+            || $request->filled('statuses')
+            || $request->filled('countries')
+            || $request->filled('min_rating')
+            || $request->filled('languages')
+            || $request->boolean('on_sale')
             || $request->boolean('is_featured');
 
         $cacheVersion = (int) Cache::get('api_tours_cache_version', 1);
@@ -59,14 +64,14 @@ class TourController extends Controller
                     'id', 'agency_id', 'destination_id', 'title', 'slug', 'category',
                     'duration_days', 'duration_nights', 'group_size_max', 'difficulty',
                     'base_price', 'discount_price', 'cover_image', 'gallery', 'overview',
-                    'meeting_point', 'rating', 'reviews_count', 'is_featured', 'status', 'created_at',
+                    'meeting_point', 'rating', 'reviews_count', 'is_featured', 'status', 'launch_at', 'created_at',
                 ])
                 ->with([
                     'agency:id,name,rating,is_verified,city',
                     'destination:id,name,city,country',
                     'batches:id,tour_id,start_date,end_date,total_seats,available_seats,price_override,status',
                 ])
-                ->where('status', 'active');
+                ->whereIn('status', ['active', 'coming_soon', 'sold_out', 'discontinued']);
 
             if ($request->filled('search')) {
                 $search = trim((string) $request->input('search'));
@@ -144,6 +149,53 @@ class TourController extends Controller
 
             if ($request->boolean('is_featured')) {
                 $query->where('is_featured', true);
+            }
+
+            if ($request->filled('statuses')) {
+                $allowed = ['active', 'coming_soon', 'sold_out', 'discontinued'];
+                $statuses = array_values(array_intersect(
+                    $allowed,
+                    array_map(fn ($v) => strtolower(trim($v)), explode(',', (string) $request->input('statuses')))
+                ));
+                if (!empty($statuses)) {
+                    $query->whereIn('status', $statuses);
+                }
+            }
+
+            if ($request->filled('countries')) {
+                $countries = array_values(array_filter(array_map(fn ($v) => mb_strtolower(trim($v)), explode(',', (string) $request->input('countries')))));
+                if (!empty($countries)) {
+                    $placeholders = implode(',', array_fill(0, count($countries), '?'));
+                    $query->whereHas('destination', function ($dq) use ($placeholders, $countries) {
+                        $dq->whereRaw("LOWER(country) IN ({$placeholders})", $countries);
+                    });
+                }
+            }
+
+            if ($request->boolean('on_sale')) {
+                $query->whereNotNull('discount_price')
+                    ->where('discount_price', '>', 0)
+                    ->whereColumn('discount_price', '<', 'base_price');
+            }
+
+            if ($request->filled('min_rating') && (float) $request->input('min_rating') > 0) {
+                $query->where('reviews_count', '>', 0)
+                    ->where('rating', '>=', (float) $request->input('min_rating'));
+            }
+
+            if ($request->filled('languages')) {
+                $langs = array_values(array_filter(array_map('trim', explode(',', (string) $request->input('languages')))));
+                if (!empty($langs)) {
+                    $query->where(function ($lq) use ($langs) {
+                        foreach ($langs as $lang) {
+                            if (strtolower($lang) === 'no_guide') {
+                                $lq->orWhereNull('live_guide')->orWhereRaw("TRIM(COALESCE(live_guide, '')) = ''");
+                            } else {
+                                $lq->orWhere('live_guide', 'like', "%{$lang}%");
+                            }
+                        }
+                    });
+                }
             }
 
             if ($sortBy === 'price_low') {
@@ -226,13 +278,28 @@ class TourController extends Controller
     }
 
     /**
-     * Get list of destinations with tours count.
+     * Get list of destinations with available tours count & preview image.
      */
     public function destinations(): JsonResponse
     {
-        $destinations = Destination::withCount(['tours' => function ($q) {
-            $q->withoutGlobalScopes()->where('status', 'active');
-        }])->get();
+        $availableStatuses = ['active', 'coming_soon'];
+
+        $destinations = Destination::withCount(['tours' => function ($q) use ($availableStatuses) {
+            $q->withoutGlobalScopes()->whereIn('status', $availableStatuses);
+        }])
+            ->with(['tours' => function ($q) use ($availableStatuses) {
+                $q->withoutGlobalScopes()
+                    ->whereIn('status', $availableStatuses)
+                    ->select(['id', 'destination_id', 'cover_image'])
+                    ->latest('id');
+            }])
+            ->get()
+            ->map(function ($dest) {
+                $firstTour = $dest->tours->first();
+                $dest->preview_image = $dest->image ?: ($firstTour?->cover_image ?: null);
+                unset($dest->tours);
+                return $dest;
+            });
 
         return response()->json([
             'success' => true,
@@ -263,7 +330,7 @@ class TourController extends Controller
             $tour = $query->where('slug', $slugOrId)->first();
         }
 
-        if (!$tour) {
+        if (!$tour || in_array($tour->status, ['draft', 'archived'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tour package not found',
@@ -304,14 +371,22 @@ class TourController extends Controller
             'cover_image' => 'nullable|string',
             'brochure_url' => 'nullable|string|max:500',
             'gallery' => 'nullable|array',
-            'gallery.*' => 'nullable|string|max:500',
             'overview' => 'nullable|string',
             'highlights' => 'nullable|array',
             'highlights.*' => 'nullable|string|max:500',
+            'show_highlights' => 'nullable|boolean',
             'inclusions' => 'nullable|array',
             'inclusions.*' => 'nullable|string|max:500',
             'exclusions' => 'nullable|array',
             'exclusions.*' => 'nullable|string|max:500',
+            'cancellation_policy' => 'nullable|string|max:2000',
+            'show_cancellation_policy' => 'nullable|boolean',
+            'faqs' => 'nullable|array',
+            'faqs.*.question' => 'nullable|string|max:300',
+            'faqs.*.answer' => 'nullable|string|max:2000',
+            'show_faqs' => 'nullable|boolean',
+            'live_guide' => 'nullable|string|max:150',
+            'mobile_ticket' => 'nullable|string|max:150',
             'extra_services' => 'nullable|array',
             'extra_services.*.name' => 'required_with:extra_services|string|max:120',
             'extra_services.*.description' => 'nullable|string|max:300',
@@ -327,7 +402,8 @@ class TourController extends Controller
             'package_options.*.stays.*.nights' => 'nullable|integer|min:1',
             'package_options.*.stays.*.hotel_name' => 'required_with:package_options.*.stays|string|max:180',
             'meeting_point' => 'nullable|string|max:255',
-            'status' => 'nullable|in:draft,active,sold_out,archived',
+            'status' => 'nullable|in:draft,active,coming_soon,sold_out,discontinued,archived',
+            'launch_at' => 'nullable|date',
             'is_featured' => 'nullable|boolean',
             'itineraries' => 'nullable|array',
             'itineraries.*.day_number' => 'nullable|integer|min:1',
@@ -351,6 +427,24 @@ class TourController extends Controller
         $defaultDestId = $validated['destination_id'] ?? (Destination::first()?->id ?? 1);
 
         $cleanArray = fn ($arr) => array_values(array_filter(array_map(fn ($v) => trim((string) $v), $arr ?? []), fn ($v) => $v !== ''));
+        $cleanGallery = function ($arr) {
+            $out = [];
+            foreach ($arr ?? [] as $item) {
+                if (is_string($item)) {
+                    $u = trim($item);
+                    if ($u !== '') {
+                        $out[] = ['url' => $u, 'title' => ''];
+                    }
+                } elseif (is_array($item)) {
+                    $u = trim((string) ($item['url'] ?? ''));
+                    $t = mb_substr(trim((string) ($item['title'] ?? '')), 0, 150);
+                    if ($u !== '') {
+                        $out[] = ['url' => $u, 'title' => $t];
+                    }
+                }
+            }
+            return array_values($out);
+        };
         $cleanExtraServices = fn ($arr) => array_values(array_map(fn ($s) => [
             'name' => trim((string) ($s['name'] ?? '')),
             'description' => trim((string) ($s['description'] ?? '')),
@@ -359,8 +453,20 @@ class TourController extends Controller
         ], array_filter($arr ?? [], fn ($s) => is_array($s) && trim((string) ($s['name'] ?? '')) !== '')));
 
         $cleanPackageOptions = fn ($arr) => $this->sanitizePackageOptions($arr ?? []);
+        $cleanFaqs = function ($arr) {
+            $out = [];
+            foreach ($arr ?? [] as $item) {
+                if (!is_array($item)) continue;
+                $q = trim((string) ($item['question'] ?? $item['q'] ?? ''));
+                $a = trim((string) ($item['answer'] ?? $item['a'] ?? ''));
+                if ($q !== '') {
+                    $out[] = ['question' => $q, 'answer' => $a];
+                }
+            }
+            return array_values($out);
+        };
 
-        $tour = DB::transaction(function () use ($validated, $user, $request, $agencyId, $defaultDestId, $cleanArray, $cleanExtraServices, $cleanPackageOptions) {
+        $tour = DB::transaction(function () use ($validated, $user, $request, $agencyId, $defaultDestId, $cleanArray, $cleanGallery, $cleanExtraServices, $cleanPackageOptions, $cleanFaqs) {
             $cleanedOptions = $cleanPackageOptions($validated['package_options'] ?? []);
             $effectiveBasePrice = isset($validated['base_price']) && $validated['base_price'] !== ''
                 ? (float) $validated['base_price']
@@ -387,16 +493,28 @@ class TourController extends Controller
                 'discount_price' => $validated['discount_price'] ?? null,
                 'cover_image' => $validated['cover_image'] ?? 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=800&q=80',
                 'brochure_url' => isset($validated['brochure_url']) && trim($validated['brochure_url']) !== '' ? trim($validated['brochure_url']) : null,
-                'gallery' => $cleanArray($validated['gallery'] ?? []),
+                'gallery' => $cleanGallery($validated['gallery'] ?? []),
                 'overview' => $validated['overview'] ?? null,
                 'highlights' => $cleanArray($validated['highlights'] ?? []),
+                'show_highlights' => $request->has('show_highlights') ? $request->boolean('show_highlights') : true,
                 'inclusions' => $cleanArray($validated['inclusions'] ?? []),
                 'exclusions' => $cleanArray($validated['exclusions'] ?? []),
+                'cancellation_policy' => isset($validated['cancellation_policy']) && trim($validated['cancellation_policy']) !== '' ? trim($validated['cancellation_policy']) : null,
+                'show_cancellation_policy' => $request->has('show_cancellation_policy') ? $request->boolean('show_cancellation_policy') : true,
+                'faqs' => array_key_exists('faqs', $validated) ? $cleanFaqs($validated['faqs']) : [],
+                'show_faqs' => $request->has('show_faqs') ? $request->boolean('show_faqs') : true,
                 'extra_services' => $cleanExtraServices($validated['extra_services'] ?? []),
                 'package_options' => $cleanedOptions,
                 'meeting_point' => $validated['meeting_point'] ?? 'Islamabad Airport / I-8 Markaz',
+                'live_guide' => array_key_exists('live_guide', $validated) ? (trim((string) ($validated['live_guide'] ?? '')) ?: null) : 'English, Urdu',
+                'mobile_ticket' => isset($validated['mobile_ticket']) && trim($validated['mobile_ticket']) !== '' ? trim($validated['mobile_ticket']) : 'Yes (QR Pass)',
+                'rating' => 0,
+                'reviews_count' => 0,
                 'is_featured' => $user->isSuperAdmin() ? $request->boolean('is_featured', false) : false,
                 'status' => $validated['status'] ?? 'active',
+                'launch_at' => ($validated['status'] ?? 'active') === 'coming_soon' && !empty($validated['launch_at'])
+                    ? $validated['launch_at']
+                    : null,
             ]);
 
             if (!empty($validated['itineraries'])) {
@@ -488,14 +606,22 @@ class TourController extends Controller
             'cover_image' => 'nullable|string',
             'brochure_url' => 'nullable|string|max:500',
             'gallery' => 'nullable|array',
-            'gallery.*' => 'nullable|string|max:500',
             'overview' => 'nullable|string',
             'highlights' => 'nullable|array',
             'highlights.*' => 'nullable|string|max:500',
+            'show_highlights' => 'nullable|boolean',
             'inclusions' => 'nullable|array',
             'inclusions.*' => 'nullable|string|max:500',
             'exclusions' => 'nullable|array',
             'exclusions.*' => 'nullable|string|max:500',
+            'cancellation_policy' => 'nullable|string|max:2000',
+            'show_cancellation_policy' => 'nullable|boolean',
+            'faqs' => 'nullable|array',
+            'faqs.*.question' => 'nullable|string|max:300',
+            'faqs.*.answer' => 'nullable|string|max:2000',
+            'show_faqs' => 'nullable|boolean',
+            'live_guide' => 'nullable|string|max:150',
+            'mobile_ticket' => 'nullable|string|max:150',
             'extra_services' => 'nullable|array',
             'extra_services.*.name' => 'required_with:extra_services|string|max:120',
             'extra_services.*.description' => 'nullable|string|max:300',
@@ -511,7 +637,8 @@ class TourController extends Controller
             'package_options.*.stays.*.nights' => 'nullable|integer|min:1',
             'package_options.*.stays.*.hotel_name' => 'required_with:package_options.*.stays|string|max:180',
             'meeting_point' => 'nullable|string|max:255',
-            'status' => 'sometimes|in:draft,active,sold_out,archived',
+            'status' => 'sometimes|in:draft,active,coming_soon,sold_out,discontinued,archived',
+            'launch_at' => 'nullable|date',
             'is_featured' => 'nullable|boolean',
             'itineraries' => 'nullable|array',
             'itineraries.*.day_number' => 'nullable|integer|min:1',
@@ -537,8 +664,44 @@ class TourController extends Controller
         }
 
         $cleanArray = fn ($arr) => array_values(array_filter(array_map(fn ($v) => trim((string) $v), $arr ?? []), fn ($v) => $v !== ''));
+        $cleanGallery = function ($arr) {
+            $out = [];
+            foreach ($arr ?? [] as $item) {
+                if (is_string($item)) {
+                    $u = trim($item);
+                    if ($u !== '') {
+                        $out[] = ['url' => $u, 'title' => ''];
+                    }
+                } elseif (is_array($item)) {
+                    $u = trim((string) ($item['url'] ?? ''));
+                    $t = mb_substr(trim((string) ($item['title'] ?? '')), 0, 150);
+                    if ($u !== '') {
+                        $out[] = ['url' => $u, 'title' => $t];
+                    }
+                }
+            }
+            return array_values($out);
+        };
 
-        foreach (['gallery', 'highlights', 'inclusions', 'exclusions'] as $listKey) {
+        if (array_key_exists('gallery', $validated)) {
+            $validated['gallery'] = $cleanGallery($validated['gallery']);
+        }
+        if (array_key_exists('faqs', $validated)) {
+            $outFaqs = [];
+            foreach ($validated['faqs'] ?? [] as $item) {
+                if (!is_array($item)) continue;
+                $q = trim((string) ($item['question'] ?? $item['q'] ?? ''));
+                $a = trim((string) ($item['answer'] ?? $item['a'] ?? ''));
+                if ($q !== '') {
+                    $outFaqs[] = ['question' => $q, 'answer' => $a];
+                }
+            }
+            $validated['faqs'] = array_values($outFaqs);
+        }
+        if (array_key_exists('live_guide', $validated)) {
+            $validated['live_guide'] = trim((string) ($validated['live_guide'] ?? '')) ?: null;
+        }
+        foreach (['highlights', 'inclusions', 'exclusions'] as $listKey) {
             if (array_key_exists($listKey, $validated)) {
                 $validated[$listKey] = $cleanArray($validated[$listKey]);
             }

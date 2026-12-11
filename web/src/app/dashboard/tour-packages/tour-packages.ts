@@ -60,18 +60,26 @@ export interface TourFormModel {
   base_price: number | null;
   discount_price: number | null;
   meeting_point: string;
+  live_guide_languages: string[];
+  mobile_ticket: string;
   cover_image: string;
   brochure_url: string;
-  gallery: string[];
+  gallery: { url: string; title: string }[];
   overview: string;
   highlights: string[];
+  show_highlights: boolean;
   inclusions: string[];
   exclusions: string[];
+  cancellation_policy: string;
+  show_cancellation_policy: boolean;
+  faqs: { question: string; answer: string }[];
+  show_faqs: boolean;
   extra_services: TourExtraServiceFormItem[];
   package_options: TourPackageOptionForm[];
   itineraries: TourItineraryFormItem[];
   batches: TourBatchFormItem[];
-  status: 'active' | 'draft' | 'sold_out' | 'archived';
+  status: 'active' | 'draft' | 'coming_soon' | 'sold_out' | 'discontinued' | 'archived';
+  launch_at: string;
   is_featured: boolean;
 }
 
@@ -120,6 +128,18 @@ export class TourPackagesComponent implements OnInit {
   dragHandleDayIndex = signal<number | null>(null);
   draggedDayIndex = signal<number | null>(null);
   dragOverDayIndex = signal<number | null>(null);
+
+  // Drag & Drop state for Gallery Photos
+  dragHandleGalleryIndex = signal<number | null>(null);
+  draggedGalleryIndex = signal<number | null>(null);
+  dragOverGalleryIndex = signal<number | null>(null);
+
+  // Drag & Drop state for FAQs
+  dragHandleFaqIndex = signal<number | null>(null);
+  draggedFaqIndex = signal<number | null>(null);
+  dragOverFaqIndex = signal<number | null>(null);
+
+  newGuideLanguage = '';
   readonly extraServiceIcons = [
     { label: 'Airport Transfer (Car)', value: 'assets/user/img/tour/details/icon-1.svg' },
     { label: 'Souvenir / Gift Bag', value: 'assets/user/img/tour/details/icon-2.svg' },
@@ -219,13 +239,29 @@ export class TourPackagesComponent implements OnInit {
       base_price: null,
       discount_price: null,
       meeting_point: 'Islamabad Airport / Blue Area',
+      live_guide_languages: ['English', 'Urdu'],
+      mobile_ticket: 'Yes (QR Pass)',
       cover_image: 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=800&q=80',
       brochure_url: '',
       gallery: [],
       overview: '',
       highlights: [],
+      show_highlights: true,
       inclusions: [],
       exclusions: [],
+      cancellation_policy: 'You can cancel free of charge up to 48 hours before your scheduled departure for a 100% refund. Cancellations within 48 hours may be rescheduled to another available batch subject to seat availability.',
+      show_cancellation_policy: true,
+      faqs: [
+        {
+          question: 'What is included in the tour package price?',
+          answer: 'All guided excursions, inter-city private transport, handpicked hotel accommodation, and scheduled meals listed in the inclusions section are covered in your booking.',
+        },
+        {
+          question: 'Can I cancel or reschedule my booking for free?',
+          answer: 'Yes — you can cancel for a full refund up to 48 hours before departure, or request a date change to another available departure batch at no extra fee.',
+        },
+      ],
+      show_faqs: true,
       extra_services: [
         {
           name: 'Airport transfers',
@@ -253,6 +289,7 @@ export class TourPackagesComponent implements OnInit {
       ],
       batches: [],
       status: 'active',
+      launch_at: '',
       is_featured: false,
     };
   }
@@ -270,11 +307,103 @@ export class TourPackagesComponent implements OnInit {
     this.formData.duration_days = nights + 1;
   }
 
+  addGuideLanguage(): void {
+    const raw = this.newGuideLanguage.trim();
+    if (!raw) return;
+    const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+    for (const lang of parts) {
+      if (!this.formData.live_guide_languages.some(l => l.toLowerCase() === lang.toLowerCase())) {
+        this.formData.live_guide_languages.push(lang);
+      }
+    }
+    this.newGuideLanguage = '';
+  }
+
+  removeGuideLanguage(index: number): void {
+    this.formData.live_guide_languages.splice(index, 1);
+  }
+
+  addFaq(): void {
+    this.formData.faqs.push({ question: '', answer: '' });
+  }
+
+  removeFaq(index: number): void {
+    this.formData.faqs.splice(index, 1);
+  }
+
+  moveFaq(fromIndex: number, toIndex: number): void {
+    const list = this.formData.faqs;
+    if (toIndex < 0 || toIndex >= list.length || fromIndex === toIndex) return;
+    const [moved] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, moved);
+  }
+
+  enableFaqDrag(index: number, event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, select, a')) {
+      this.dragHandleFaqIndex.set(null);
+      return;
+    }
+    this.dragHandleFaqIndex.set(index);
+  }
+
+  disableFaqDrag(): void {
+    if (this.draggedFaqIndex() === null) {
+      this.dragHandleFaqIndex.set(null);
+    }
+  }
+
+  onFaqDragStart(index: number, event: DragEvent): void {
+    this.draggedFaqIndex.set(index);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+    }
+  }
+
+  onFaqDragOver(index: number, event: DragEvent): void {
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    if (this.dragOverFaqIndex() !== index) {
+      this.dragOverFaqIndex.set(index);
+    }
+  }
+
+  onFaqDragLeave(index: number, event: DragEvent): void {
+    const currentTarget = event.currentTarget as HTMLElement | null;
+    const relatedTarget = event.relatedTarget as Node | null;
+    if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+      return;
+    }
+    if (this.dragOverFaqIndex() === index) {
+      this.dragOverFaqIndex.set(null);
+    }
+  }
+
+  onFaqDrop(targetIndex: number, event: DragEvent): void {
+    event.preventDefault();
+    const fromIndex = this.draggedFaqIndex();
+    this.draggedFaqIndex.set(null);
+    this.dragOverFaqIndex.set(null);
+    this.dragHandleFaqIndex.set(null);
+    if (fromIndex !== null && fromIndex !== targetIndex) {
+      this.moveFaq(fromIndex, targetIndex);
+    }
+  }
+
+  onFaqDragEnd(): void {
+    this.draggedFaqIndex.set(null);
+    this.dragOverFaqIndex.set(null);
+    this.dragHandleFaqIndex.set(null);
+  }
+
   addGalleryUrl(): void {
     const url = this.newGalleryUrl.trim();
     if (!url) return;
-    if (!this.formData.gallery.includes(url)) {
-      this.formData.gallery.push(url);
+    if (!this.formData.gallery.some(g => g.url === url)) {
+      this.formData.gallery.push({ url, title: '' });
     }
     this.newGalleryUrl = '';
   }
@@ -566,8 +695,8 @@ export class TourPackagesComponent implements OnInit {
     files.forEach(file => {
       this.adminService.uploadTourMedia(file).subscribe({
         next: res => {
-          if (res?.data?.url && !this.formData.gallery.includes(res.data.url)) {
-            this.formData.gallery.push(res.data.url);
+          if (res?.data?.url && !this.formData.gallery.some(g => g.url === res.data.url)) {
+            this.formData.gallery.push({ url: res.data.url, title: '' });
           }
           remaining--;
           if (remaining <= 0) {
@@ -582,6 +711,74 @@ export class TourPackagesComponent implements OnInit {
       });
     });
     input.value = '';
+  }
+
+  moveGalleryPhoto(fromIndex: number, toIndex: number): void {
+    const list = this.formData.gallery;
+    if (toIndex < 0 || toIndex >= list.length || fromIndex === toIndex) return;
+    const [moved] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, moved);
+  }
+
+  enableGalleryDrag(index: number, event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, select, a')) {
+      this.dragHandleGalleryIndex.set(null);
+      return;
+    }
+    this.dragHandleGalleryIndex.set(index);
+  }
+
+  disableGalleryDrag(): void {
+    if (this.draggedGalleryIndex() === null) {
+      this.dragHandleGalleryIndex.set(null);
+    }
+  }
+
+  onGalleryDragStart(index: number, event: DragEvent): void {
+    this.draggedGalleryIndex.set(index);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+    }
+  }
+
+  onGalleryDragOver(index: number, event: DragEvent): void {
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    if (this.dragOverGalleryIndex() !== index) {
+      this.dragOverGalleryIndex.set(index);
+    }
+  }
+
+  onGalleryDragLeave(index: number, event: DragEvent): void {
+    const currentTarget = event.currentTarget as HTMLElement | null;
+    const relatedTarget = event.relatedTarget as Node | null;
+    if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+      return;
+    }
+    if (this.dragOverGalleryIndex() === index) {
+      this.dragOverGalleryIndex.set(null);
+    }
+  }
+
+  onGalleryDrop(targetIndex: number, event: DragEvent): void {
+    event.preventDefault();
+    const fromIndex = this.draggedGalleryIndex();
+    this.draggedGalleryIndex.set(null);
+    this.dragOverGalleryIndex.set(null);
+    this.dragHandleGalleryIndex.set(null);
+    if (fromIndex !== null && fromIndex !== targetIndex) {
+      this.moveGalleryPhoto(fromIndex, targetIndex);
+    }
+  }
+
+  onGalleryDragEnd(): void {
+    this.draggedGalleryIndex.set(null);
+    this.dragOverGalleryIndex.set(null);
+    this.dragHandleGalleryIndex.set(null);
   }
 
   onBrochureFileSelected(event: Event): void {
@@ -675,6 +872,13 @@ export class TourPackagesComponent implements OnInit {
     ];
   }
 
+  private toDateTimeLocal(val: string): string {
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val).slice(0, 16);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
   trackByIndex(index: number): number {
     return index;
   }
@@ -752,13 +956,37 @@ export class TourPackagesComponent implements OnInit {
       base_price: Number(tour.base_price ?? 0),
       discount_price: tour.discount_price !== null && tour.discount_price !== undefined ? Number(tour.discount_price) : null,
       meeting_point: tour.meeting_point || '',
+      live_guide_languages: typeof tour.live_guide === 'string' && tour.live_guide.trim() !== ''
+        ? tour.live_guide.split(',').map((s: string) => s.trim()).filter(Boolean)
+        : [],
+      mobile_ticket: tour.mobile_ticket ?? 'Yes (QR Pass)',
       cover_image: tour.cover_image || '',
       brochure_url: tour.brochure_url || '',
-      gallery: Array.isArray(tour.gallery) ? [...tour.gallery] : [],
+      gallery: Array.isArray(tour.gallery)
+        ? tour.gallery
+            .map((g: any) =>
+              typeof g === 'string'
+                ? { url: g.trim(), title: '' }
+                : { url: String(g?.url || '').trim(), title: String(g?.title || '').trim() }
+            )
+            .filter((g: { url: string; title: string }) => g.url !== '')
+        : [],
       overview: tour.overview || '',
       highlights: Array.isArray(tour.highlights) ? [...tour.highlights] : [],
+      show_highlights: tour.show_highlights !== undefined && tour.show_highlights !== null ? !!tour.show_highlights : true,
       inclusions: Array.isArray(tour.inclusions) ? [...tour.inclusions] : [],
       exclusions: Array.isArray(tour.exclusions) ? [...tour.exclusions] : [],
+      cancellation_policy: tour.cancellation_policy ?? 'You can cancel free of charge up to 48 hours before your scheduled departure for a 100% refund. Cancellations within 48 hours may be rescheduled to another available batch subject to seat availability.',
+      show_cancellation_policy: tour.show_cancellation_policy !== undefined && tour.show_cancellation_policy !== null ? !!tour.show_cancellation_policy : true,
+      faqs: Array.isArray(tour.faqs)
+        ? tour.faqs
+            .map((f: any) => ({
+              question: String(f?.question ?? f?.q ?? '').trim(),
+              answer: String(f?.answer ?? f?.a ?? '').trim(),
+            }))
+            .filter((f: { question: string; answer: string }) => f.question !== '')
+        : [],
+      show_faqs: tour.show_faqs !== undefined && tour.show_faqs !== null ? !!tour.show_faqs : true,
       extra_services: Array.isArray(tour.extra_services)
         ? tour.extra_services.map((s: any) => ({
             name: s.name || '',
@@ -805,6 +1033,7 @@ export class TourPackagesComponent implements OnInit {
           }))
         : [],
       status: tour.status || 'active',
+      launch_at: tour.launch_at ? this.toDateTimeLocal(tour.launch_at) : '',
       is_featured: !!tour.is_featured,
     };
     this.formModalOpen.set(true);
@@ -857,13 +1086,24 @@ export class TourPackagesComponent implements OnInit {
       base_price: effectiveBase,
       discount_price: this.formData.discount_price ? Number(this.formData.discount_price) : null,
       meeting_point: this.formData.meeting_point.trim(),
+      live_guide: this.formData.live_guide_languages.map(l => l.trim()).filter(Boolean).join(', '),
+      mobile_ticket: (this.formData.mobile_ticket || '').trim(),
       cover_image: this.formData.cover_image.trim() || undefined,
       brochure_url: this.formData.brochure_url.trim() || null,
-      gallery: this.formData.gallery.map(u => u.trim()).filter(Boolean),
+      gallery: this.formData.gallery
+        .filter(g => g.url && g.url.trim() !== '')
+        .map(g => ({ url: g.url.trim(), title: (g.title || '').trim() })),
       overview: this.formData.overview.trim(),
       highlights: this.formData.highlights.map(h => h.trim()).filter(Boolean),
+      show_highlights: !!this.formData.show_highlights,
       inclusions: this.formData.inclusions.map(i => i.trim()).filter(Boolean),
       exclusions: this.formData.exclusions.map(e => e.trim()).filter(Boolean),
+      cancellation_policy: (this.formData.cancellation_policy || '').trim(),
+      show_cancellation_policy: !!this.formData.show_cancellation_policy,
+      faqs: this.formData.faqs
+        .filter(f => f.question.trim() !== '')
+        .map(f => ({ question: f.question.trim(), answer: (f.answer || '').trim() })),
+      show_faqs: !!this.formData.show_faqs,
       extra_services: this.formData.extra_services
         .filter(s => s.name.trim() !== '')
         .map(s => ({
@@ -913,6 +1153,7 @@ export class TourPackagesComponent implements OnInit {
           status: b.status || 'open',
         })),
       status: this.formData.status,
+      launch_at: this.formData.status === 'coming_soon' && this.formData.launch_at ? this.formData.launch_at : null,
     };
 
     if (this.isSuperAdmin()) {

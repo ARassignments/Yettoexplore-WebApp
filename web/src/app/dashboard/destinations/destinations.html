@@ -86,9 +86,14 @@
           <tr *ngFor="let d of paginatedDestinations(); let i = index">
             <td class="text-muted fw-medium">{{ (currentPage() - 1) * pageSize() + i + 1 }}</td>
             <td>
-              <div>
-                <h6 class="mb-0 fw-semibold text-gray-9">{{ d.name }}</h6>
-                <span class="fs-12 text-muted">{{ d.slug }}</span>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm bg-light rounded-circle overflow-hidden flex-shrink-0">
+                  <img [src]="d.image || 'assets/user/img/explor/megamenu/thumb-1.jpg'" [alt]="d.name" class="w-100 h-100 object-fit-cover">
+                </span>
+                <div>
+                  <h6 class="mb-0 fw-semibold text-gray-9">{{ d.name }}</h6>
+                  <span class="fs-12 text-muted">{{ d.slug }}</span>
+                </div>
               </div>
             </td>
             <td><span class="badge bg-light text-dark border fw-medium">{{ d.country || 'Pakistan' }}</span></td>
@@ -178,6 +183,29 @@
             <div class="col-md-4">
               <label class="tkt-label">Best Time to Visit</label>
               <input type="text" class="form-control tkt-input" [(ngModel)]="formData.best_time_to_visit" name="destSeason" placeholder="e.g. April - October">
+            </div>
+            <div class="col-12">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <label class="tkt-label mb-0">Destination Image (Shown in Navbar &amp; Cards)</label>
+                <label class="btn btn-outline-primary btn-sm py-1 px-2 mb-0" style="cursor: pointer; font-size: 12px;">
+                  <i class="ti ti-upload me-1"></i>{{ uploadingImage() ? 'Uploading...' : 'Upload Image' }}
+                  <input type="file" accept="image/*" class="d-none" [disabled]="uploadingImage()" (change)="onImageFileSelected($event)">
+                </label>
+              </div>
+              <div class="d-flex align-items-center gap-3 mt-2">
+                <div class="flex-shrink-0 position-relative" style="width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
+                  <img *ngIf="formData.image" [src]="formData.image" alt="Preview" class="w-100 h-100 object-fit-cover">
+                  <div *ngIf="!formData.image" class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
+                    <i class="ti ti-photo fs-20"></i>
+                  </div>
+                </div>
+                <div class="flex-grow-1">
+                  <input type="url" class="form-control tkt-input" [(ngModel)]="formData.image" name="destImage" placeholder="Upload image or paste URL (https://...)">
+                  <button *ngIf="formData.image" type="button" class="btn btn-link btn-sm text-danger p-0 mt-1 fs-12" (click)="formData.image = ''">
+                    Remove image
+                  </button>
+                </div>
+              </div>
             </div>
             <div class="col-12">
               <label class="tkt-label">Description</label>

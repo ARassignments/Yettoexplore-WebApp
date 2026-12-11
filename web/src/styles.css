@@ -61,8 +61,8 @@ body:has(.togo-back-wrapper.togo-back-btn-show) .togo-header-2-sec .navbar-conta
     color: var(--primary-theme-color);
 }
 
-body:has(.togo-back-wrapper.togo-back-btn-show) .togo-header-2-sec .navbar-container .togo a,
-body:has(.togo-back-wrapper.togo-back-btn-show) .togo-header-2-sec .navbar-container .togo-dropdown a {
+body:has(.togo-back-wrapper.togo-back-btn-show) .togo-header-2-sec .navbar-container .togo > a,
+body:has(.togo-back-wrapper.togo-back-btn-show) .togo-header-2-sec .navbar-container .togo-dropdown > a {
     color: var(--togo-common-black);
 }
 
@@ -115,7 +115,7 @@ body:has(.togo-back-wrapper.togo-back-btn-show) header {
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 100;
+    z-index: 1035;
     width: 100%;
     align-items: center;
     justify-content: center;
@@ -246,7 +246,7 @@ body:has(#bookContainerToggler:checked) .bottomAppBar .navItem.main .hgi-cancel-
     top: 0;
     left: 0;
     right: 0;
-    z-index: 100;
+    z-index: 1030;
     width: 100%;
     height: 100vh;
     clip-path: circle(0px at 95.8% 91%);
@@ -302,7 +302,7 @@ body:has(#bookContainerToggler:checked) .bottomAppBar .navItem.main .hgi-cancel-
     position: fixed;
     bottom: 50px;
     right: 50px;
-    z-index: 101;
+    z-index: 1035;
     width: 50px;
     height: 50px;
     border-radius: 100%;
